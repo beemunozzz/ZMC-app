@@ -54,6 +54,9 @@ export async function driveFor(job: Pick<Job, "drive_min" | "miles_out" | "picku
   return { min: milesToMinutes(milesBetween(a, b) * ROAD_FACTOR), how: "estimate" };
 }
 
+/** One way to get to a job from home: the drive, when to be there, and when to leave home. */
+export type DriveOption = { driveMin: number; google: boolean; by: string; leave: string };
+
 export type MeetPlan = {
   at: "shop" | "site";
   /** Shop: when the crew meets there ("8:05 AM"). Site: when to be at the pickup ("8:55 AM"). Empty without a start time. */
@@ -136,16 +139,24 @@ export async function loadMeet(
       // "Leave home by": from the crew member's home address to the shop, or to the pickup if they meet at the site.
       const mineAtSite = plan.at === "site" || site.some((s) => s.job_id === j.id && s.crew_id === me.id);
       const target = mineAtSite ? plan.arriveMin : plan.meetMin;
-      let homeLeave = "";
-      let homeDrive: { min: number; google: boolean } | null = null;
-      if (onJob && me.role !== "owner" && home && target != null) {
-        // Leaving roughly 30 minutes before they need to be there, for that morning's traffic.
-        const hh = String(Math.floor(Math.max(0, target - 30) / 60)).padStart(2, "0");
-        const mm = String(Math.max(0, target - 30) % 60).padStart(2, "0");
-        const leaveAt = stocktonMoment(j.job_date, `${hh}:${mm}`).toISOString();
-        homeDrive = await driveBetween(home, mineAtSite ? j.pickup_address : settings.shop_address, leaveAt);
-        if (homeDrive) homeLeave = fmtMinutes(Math.floor((target - homeDrive.min) / 5) * 5);
-      }
+      // "Your drive": from home to the shop and from home to the job, so the crew member can compare and pick.
+      const leaveAtFor = (arriveMin: number) => {
+        const m = Math.max(0, arriveMin - 30); // leaving roughly 30 minutes before, for that morning's traffic
+        return stocktonMoment(j.job_date, `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`).toISOString();
+      };
+      const option = async (to: string, by: number | null): Promise<DriveOption | null> => {
+        if (!(onJob && me.role !== "owner" && home && by != null)) return null;
+        const d = await driveBetween(home, to, leaveAtFor(by));
+        return d ? { driveMin: d.min, google: d.google, by: fmtMinutes(by), leave: fmtMinutes(Math.floor((by - d.min) / 5) * 5) } : null;
+      };
+      const [shopOpt, siteOpt] = await Promise.all([
+        plan.at === "shop" ? option(settings.shop_address, plan.meetMin) : Promise.resolve(null),
+        option(j.pickup_address, plan.arriveMin),
+      ]);
+      const mine = mineAtSite ? siteOpt : shopOpt;
+      const homeDrive = mine ? { min: mine.driveMin, google: mine.google } : null;
+      const homeLeave = mine?.leave ?? "";
+      void target;
       const locked = meetLocked(j.job_date);
       const here = site.filter((s) => s.job_id === j.id);
       out.set(j.id, {
@@ -170,6 +181,8 @@ export async function loadMeet(
         navTo: mineAtSite || me.role === "owner" ? j.pickup_address : settings.shop_address,
         navLabel: mineAtSite || me.role === "owner" ? "Navigate to the job" : "Navigate to the shop",
         homeAddress: onJob && me.role !== "owner" ? home : "",
+        shopOption: shopOpt,
+        siteOption: siteOpt,
       });
     }),
   );
