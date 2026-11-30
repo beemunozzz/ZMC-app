@@ -159,6 +159,8 @@
 
 - Nov 30: **Google Maps built, off until the key is added** (`src/lib/google.ts`, server-only key `GOOGLE_MAPS_KEY`). (1) **Address suggestions** while typing (Places API New, biased to around Stockton) on quote and job pickup/drop-off and the crew's home address in My info (`AddressInput`). (2) **Drive times with traffic** (Routes API): quote "Fill in from Zach's address" uses real road miles and drive times for the move's day and time (shop → pickup an hour before the start, the middle drive mid-day, home after the end); meet-up shop → pickup uses that morning's traffic; each crew member's "Leave home by" uses traffic too. Everything falls back to the free estimates when Google isn't set up or doesn't answer. Brandon: Google Cloud billing (free trial) was pending verification on Nov 30.
 
+- Nov 30: **Navigate goes where each person drives first.** The meet-up card has its own button: **Navigate to the shop** (Zach's address) for crew meeting there, **Navigate to the job** for anyone meeting at the site and for Zach. It's turn-by-turn from wherever they are (home in the morning), because Apple and Google Maps only give "Start"/"Go" from your current location; a fixed starting point only shows a preview. **See the route from home** opens that preview from their home address (to check the night before). The pickup and drop-off Navigate buttons are unchanged (for the truck leaving the shop).
+
 ## Next
 - Then: home-screen app icon (needs the logo files), and crew tools (clock in/out, photos).
 - Phase 3: address autocomplete (Google Places) and automatic house details (RentCast). Waiting on Brandon: OK to add a card to Google (with a daily cap), OK for RentCast's free plan, and which email to sign up with.
