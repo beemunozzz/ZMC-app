@@ -1,6 +1,8 @@
 # ZMC Hub v2: progress log
 
 ## Done
+
+- **iPhone: Safari note on Add to home screen (Nov 30).** Only Safari can add the app on iPhone (Demetri was in another browser). The steps now say so up top; in Chrome/Google/Facebook it shows a red box and a "Copy the link" button to paste into Safari. Shows in the welcome walkthrough, My settings → Add to home screen, and Notifications.
 - Handoff added to the repo: `CLAUDE.md` (the plan) and `reference/zmc-hub-prototype.html` (the v1 prototype, used as a blueprint).
 - Stack confirmed by Brandon: Next.js, Vercel, Supabase.
 - Phase 0, part 1: Next.js project created with a "Hello ZMC" page in ZMC colors and fonts, light and dark mode, sized for phones (checked at 360 px wide). It builds with no errors.

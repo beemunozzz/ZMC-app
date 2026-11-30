@@ -105,11 +105,11 @@ export function InstallApp({ compact }: { compact?: boolean }) {
 
       {show === "ios" ? (
         <ol className="flex flex-col gap-3">
-          {env.platform === "ios" && !env.safari && (
-            <li className="rounded-xl bg-warn/12 px-3 py-2 text-sm text-warn">Tip: this works best in Safari. Open this page in Safari if you don&apos;t see the steps below.</li>
-          )}
+          <li>
+            <SafariNote notSafari={env.platform === "ios" && !env.safari} />
+          </li>
           <Step n={1}>
-            Tap the <b>Share</b> button <ShareIcon /> (bottom of the screen in Safari, or top right in Chrome).
+            In <b>Safari</b>, tap the <b>Share</b> button <ShareIcon /> (at the bottom of the screen; on iPad, at the top).
           </Step>
           <Step n={2}>
             Scroll down and tap <b>Add to Home Screen</b>.
@@ -132,6 +132,38 @@ export function InstallApp({ compact }: { compact?: boolean }) {
             </Step>
           </ol>
         )
+      )}
+    </div>
+  );
+}
+
+/** iPhone: only Safari can add the app to the home screen. Copy the link so it can be pasted into Safari. */
+function SafariNote({ notSafari }: { notSafari: boolean }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={`flex flex-col gap-2 rounded-xl px-3 py-2.5 text-sm ${notSafari ? "bg-bad/10 text-ink" : "bg-warn/12 text-ink"}`}>
+      <p>
+        <b>{notSafari ? "You're not in Safari. " : ""}On iPhone, you must use Safari</b> to add the app to your home screen. Chrome, Google or Facebook
+        can&apos;t do it.
+      </p>
+      {notSafari && (
+        <>
+          <p className="text-muted">Copy the link, open Safari, paste it in the address bar, then follow the steps below.</p>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(window.location.origin);
+                setCopied(true);
+              } catch {
+                /* press and hold the address bar to copy instead */
+              }
+            }}
+            className="press h-10 self-start rounded-xl bg-primary px-4 font-semibold text-white dark:text-navy"
+          >
+            {copied ? "Copied ✓ Now open Safari" : "Copy the link"}
+          </button>
+        </>
       )}
     </div>
   );
