@@ -165,6 +165,11 @@ export async function loadMeet(
         homeLeave,
         homeDriveText: homeDrive ? `about ${homeDrive.min} min from your home to ${mineAtSite ? "the job" : "the shop"}${homeDrive.google ? " (Google Maps, with traffic)" : " (estimate until Google Maps is set up)"}` : "",
         needsHome: onJob && me.role !== "owner" && !home,
+        // Where this person drives first: the shop when meeting there, the pickup when meeting at the site.
+        // (Zach starts at the shop, so his goes straight to the job.)
+        navTo: mineAtSite || me.role === "owner" ? j.pickup_address : settings.shop_address,
+        navLabel: mineAtSite || me.role === "owner" ? "Navigate to the job" : "Navigate to the shop",
+        homeAddress: onJob && me.role !== "owner" ? home : "",
       });
     }),
   );

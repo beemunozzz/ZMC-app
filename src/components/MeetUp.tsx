@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { meetAtSite, setJobMeet } from "@/app/jobs/meet-actions";
+import { NavigateLink } from "./NavigateLink";
 
 export type MeetInfo = {
   jobId: string;
@@ -29,6 +30,10 @@ export type MeetInfo = {
   homeDriveText: string;
   /** On the job but no home address in My info yet. */
   needsHome: boolean;
+  /** Where the viewer drives first (Zach's shop, or the pickup when meeting at the site), and their home address. */
+  navTo: string;
+  navLabel: string;
+  homeAddress: string;
 };
 
 /** Where and when the crew meets. One line, one button. */
@@ -83,6 +88,20 @@ export function MeetUp(m: MeetInfo) {
           )}
         </div>
       </div>
+
+      {/* The viewer's own drive: straight to their meeting point, turn-by-turn from where they are (home in the morning). */}
+      {m.onJob && m.navTo && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <NavigateLink address={m.navTo} className="press flex h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white dark:text-navy">
+            {m.navLabel}
+          </NavigateLink>
+          {m.homeAddress && (
+            <NavigateLink address={m.navTo} from={m.homeAddress} className="text-sm font-semibold text-primary">
+              See the route from home
+            </NavigateLink>
+          )}
+        </div>
+      )}
 
       {/* The viewer's own choice */}
       {m.onJob && m.at === "shop" && !m.locked && (

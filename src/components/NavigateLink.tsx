@@ -20,25 +20,29 @@ const noop = () => () => {};
  * - Android: the Google Maps link opens the Google Maps app when it's opened in place (not in a new tab).
  * - Computer: Google Maps in a new browser tab.
  */
-export function NavigateLink({ address, className, children }: { address: string; className?: string; children: React.ReactNode }) {
+export function NavigateLink({ address, from, className, children }: { address: string; from?: string; className?: string; children: React.ReactNode }) {
   const platform = useSyncExternalStore(noop, detect, () => "computer" as Platform);
   const a = encodeURIComponent(address);
+  // With `from`, the map opens a route preview from that address (maps only give turn-by-turn from where you are).
+  const google = from
+    ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)}&destination=${a}&travelmode=driving`
+    : navigateUrl(address);
   if (platform === "apple") {
     return (
-      <a href={`maps://?daddr=${a}&dirflg=d`} className={className}>
+      <a href={`maps://?${from ? `saddr=${encodeURIComponent(from)}&` : ""}daddr=${a}&dirflg=d`} className={className}>
         {children}
       </a>
     );
   }
   if (platform === "android") {
     return (
-      <a href={navigateUrl(address)} className={className}>
+      <a href={google} className={className}>
         {children}
       </a>
     );
   }
   return (
-    <a href={navigateUrl(address)} target="_blank" rel="noopener" className={className}>
+    <a href={google} target="_blank" rel="noopener" className={className}>
       {children}
     </a>
   );
