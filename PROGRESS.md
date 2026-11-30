@@ -161,6 +161,8 @@
 
 - Nov 30: **Navigate goes where each person drives first.** The meet-up card has its own button: **Navigate to the shop** (Zach's address) for crew meeting there, **Navigate to the job** for anyone meeting at the site and for Zach. It's turn-by-turn from wherever they are (home in the morning), because Apple and Google Maps only give "Start"/"Go" from your current location; a fixed starting point only shows a preview. **See the route from home** opens that preview from their home address (to check the night before). The pickup and drop-off Navigate buttons are unchanged (for the truck leaving the shop).
 
+- Nov 30: **"Your drive" box** on the crew's meet-up card: two choices side by side, **🏪 Meet at the shop** and **🚗 Drive myself to the job**, each with the drive time from their home address (Google with traffic), when to be there (shop meet time, or 5 min before the start at the job) and **Leave home by**. Their current plan is highlighted ("✓ Your plan"); tapping the other switches them (until 8 PM the night before). Jobs that meet at the site show just the job box. No home address: the plain "Drive myself" button and "Add your home address".
+
 ## Next
 - Then: home-screen app icon (needs the logo files), and crew tools (clock in/out, photos).
 - Phase 3: address autocomplete (Google Places) and automatic house details (RentCast). Waiting on Brandon: OK to add a card to Google (with a daily cap), OK for RentCast's free plan, and which email to sign up with.
