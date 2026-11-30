@@ -290,7 +290,7 @@ Brandon's idea: when the crew runs into something hard (and figures it out), it 
 - ~~"Depth" look~~: approved and turned on for everyone (`src/app/look-depth.css`; switch off by removing data-look="depth" in `layout.tsx`).
 
 ## Today (Brandon, Nov 27): "what do I need to do today"
-1. [ ] **Turn on phone notifications for the whole app (once, about 5 min).** Steps are the first item in the list below. Each crew member then turns on their own pop-ups (their Notifications page, or the last step of their welcome walkthrough). Don't paste the keys into the chat.
+1. [x] **Turn on phone notifications for the whole app** (done Nov 30: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and CRON_SECRET saved in Vercel, timer fingerprint saved in the database, app republished). Each person now turns on their own pop-ups. Old note: Steps are the first item in the list below. Each crew member then turns on their own pop-ups (their Notifications page, or the last step of their welcome walkthrough). Don't paste the keys into the chat.
 2. [x] **App icon with the new logo** (done Nov 27 from Brandon's silver "ZMC." tile: black corners filled, made square, sizes 180/192/512 and the browser-tab icon; original kept in `reference/brand/`). On your phone: delete the old ZMC icon from the home screen and add the app again to see it.
    - Old note: **App icon with the new logo** (the home-screen icon on iPhone and Android; today's icon still has the old "ZMC" without the period). Either send Claude the logo picture you want, or ask Claude to make one from the "ZMC." Georgia logo on navy. Claude then swaps `public/icons/apple-touch-icon.png` (180×180), `icon-192.png` and `icon-512.png`. After it's live: delete the old icon from your home screen and add the app again so the new one shows.
 3. [ ] **Add Zach's payment details** (☰ → Prices → Getting paid: Zelle, Cash App, Venmo, Apple Cash) so they show on invoices and the customer's "How to pay".
@@ -301,7 +301,7 @@ Brandon's idea: when the crew runs into something hard (and figures it out), it 
 8. [ ] Set up **Resend** (free) so "Forgot password" emails reach the crew (see below).
 
 ## To do later (Brandon's to-do list: "bring up my to-do list")
-- [ ] **Turn on phone notifications (one time, about 5 minutes):**
+- [x] **Turn on phone notifications (one time, about 5 minutes):** done Nov 30.
   1. Logged in as the owner, open the app → ☰ → My settings → Notifications.
   2. Scroll to "One-time setup (owner)" → tap "Make the 3 keys". They're made on your device and sent nowhere.
   3. vercel.com → zmc-app → Settings → Environment Variables: add `VAPID_PUBLIC_KEY` (type Config) and `VAPID_PRIVATE_KEY` (type Secret), copying each value from the app. Keep the app page open until both are saved.
