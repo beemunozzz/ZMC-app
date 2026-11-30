@@ -54,7 +54,7 @@ export async function lookupHouse(address: string): Promise<LookupResult> {
   const { data: hit } = await supabase.from("house_cache").select("house").eq("address_key", key).maybeSingle();
   if (hit) return hit.house ? { house: hit.house as House, cached: true } : { notFound: true, cached: true };
 
-  const apiKey = process.env.RENTCAST_API_KEY;
+  const apiKey = (process.env.RENTCAST_API_KEY ?? "").trim().replace(/^["']|["']$/g, "");
   if (!apiKey) return { error: "House lookups aren't set up yet (the RentCast key isn't in Vercel)." };
   if (previewing) return { error: "Not available while previewing." };
 
@@ -74,7 +74,18 @@ export async function lookupHouse(address: string): Promise<LookupResult> {
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });
-    if (res.status === 401 || res.status === 403) return { error: "RentCast didn't accept the key. Check RENTCAST_API_KEY in Vercel." };
+    if (res.status === 401 || res.status === 403) {
+      // RentCast says why (bad key, plan not active, ...). Never includes the key itself.
+      const why = await res.text().then((b) => {
+        try {
+          const j = JSON.parse(b) as { message?: string; error?: string };
+          return j.message || j.error || "";
+        } catch {
+          return b.slice(0, 200);
+        }
+      });
+      return { error: `RentCast didn't accept the key (${res.status}${why ? `: ${why}` : ""}). Check RENTCAST_API_KEY in Vercel, and that the RentCast plan is active.` };
+    }
     if (res.status === 429) return { error: "RentCast says too many lookups right now. Try again in a minute." };
     if (res.status === 404) props = [];
     else if (!res.ok) return { error: `RentCast didn't answer (${res.status}). Fill in the details by hand.` };
