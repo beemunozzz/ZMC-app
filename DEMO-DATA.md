@@ -1,3 +1,7 @@
+# Demo data: REMOVED (Nov 30, 2026)
+
+Brandon asked to clear the schedule and quotes. All jobs (32, including the demo and the 2 TEST jobs), all quotes (10) and all invoices (8) were deleted. Crew, pay, My info, regular schedules, prices and settings were kept. The undo SQL below no longer applies.
+
 # Demo data for showing Zach (added Nov 25, 2026)
 
 Brandon asked for realistic example jobs to present the app to Zach, and to be able to **put everything back exactly as it was**. To undo, tell Claude **"remove the demo data"** (or run the SQL below in Supabase → SQL Editor).
