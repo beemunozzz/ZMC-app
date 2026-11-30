@@ -109,3 +109,13 @@ Deleting a job also removes its meet-at-site choices, checklist ticks, cover req
 ## Brandon taken off jobs (Nov 25): the Developer can't be on jobs
 - Demo jobs: Derek Fields lead → Dylan; Linda Nguyen, Patricia Hall, Brian Wilson lead → Demetri; Valley Dental crew Brandon → Jesus.
 - The original Nov 22 job ("Sienna munoz", not demo): Brandon removed from its crew; Zach is still on it. The undo doesn't touch this job.
+
+## Test jobs for Google Maps (added Nov 30, 2026, for Brandon)
+Two jobs on **Dec 1, 2026**, lead Demetri, mover Jesus, both named "TEST: …":
+- `b181a9b8-628b-4b9e-8a66-66fd33efce13`: TEST: Oakland to Stockton (meet at shop), 2:30 PM, 3 hrs.
+- `a0fa47bc-7f7b-4a06-a0a0-9c339b22e185`: TEST: Lodi (meet at site), 6:00 PM, 2 hrs.
+
+Undo (run in Supabase SQL editor, or ask Claude):
+```sql
+delete from public.jobs where id in ('b181a9b8-628b-4b9e-8a66-66fd33efce13', 'a0fa47bc-7f7b-4a06-a0a0-9c339b22e185');
+```
