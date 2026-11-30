@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { ROLE_LABEL, type Role } from "@/lib/crew-types";
 import { HouseFields } from "@/components/HouseFields";
+import { AddressInput } from "@/components/AddressInput";
 import { JOB_TYPES, STATUS, type Job } from "@/lib/jobs";
 import { REFER_ITEMS } from "@/lib/pricing";
 import { AVAIL_STYLE, availabilityFor, type JobSlot, type TimeOff } from "@/lib/availability";
@@ -66,7 +67,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
           <h2 className={heading}>Pickup</h2>
           <label className={label}>
             Pickup address
-            <input name="pickup_address" defaultValue={job?.pickup_address} placeholder="Street, city" className={input} autoComplete="off" />
+            <AddressInput name="pickup_address" defaultValue={job?.pickup_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at pickup</p>
           <HouseFields prefix="pickup" house={job?.pickup_house ?? {}} onStories={(v) => setStories((s) => ({ ...s, p: v }))} />
@@ -77,7 +78,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
           <h2 className={heading}>Drop-off</h2>
           <label className={label}>
             Drop-off address
-            <input name="dropoff_address" defaultValue={job?.dropoff_address} placeholder="Street, city" className={input} autoComplete="off" />
+            <AddressInput name="dropoff_address" defaultValue={job?.dropoff_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at drop-off</p>
           <HouseFields prefix="dropoff" house={job?.dropoff_house ?? {}} onStories={(v) => setStories((s) => ({ ...s, d: v }))} />

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import type { Profile } from "@/lib/setup";
 import { SHIRT_SIZES, SHOE_SIZES } from "@/lib/setup";
+import { AddressInput } from "@/components/AddressInput";
 import { saveMyInfo, type InfoState } from "./actions";
 
 const input = "block h-12 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-base text-ink outline-none focus:border-primary";
@@ -60,7 +61,7 @@ export function InfoForm({
         </label>
         <label className={label}>
           <span>Home address</span>
-          <input name="address" autoComplete="street-address" defaultValue={profile?.address ?? ""} placeholder="Street, city" className={input} />
+          <AddressInput name="address" autoComplete="street-address" defaultValue={profile?.address ?? ""} placeholder="Street, city" className={input} />
         </label>
       </section>
 

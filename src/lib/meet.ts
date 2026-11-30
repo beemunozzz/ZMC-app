@@ -3,6 +3,7 @@ import type { MeetInfo } from "@/components/MeetUp";
 import { ZMC_TZ, addDays, fmtMinutes, fmtTime, minutes, todayISO } from "./dates";
 import type { Job } from "./jobs";
 import { geocode } from "./weather";
+import { driveRoute, googleReady, stocktonMoment } from "./google";
 
 export type MeetSettings = { shop_address: string; meet_buffer_min: number; arrive_early_min: number };
 
@@ -34,11 +35,17 @@ export function milesToMinutes(roadMiles: number) {
   return Math.ceil(((roadMiles / AVG_MPH) * 60 + 5) / 5) * 5;
 }
 
-export type Drive = { min: number; how: "typed" | "miles" | "estimate" } | null;
+export type Drive = { min: number; how: "typed" | "miles" | "estimate" | "google" } | null;
 
 /** Drive time from the shop to the pickup: what Zach typed, else the job's miles out, else an estimate from the addresses. */
-export async function driveFor(job: Pick<Job, "drive_min" | "miles_out" | "pickup_address">, shop: string): Promise<Drive> {
+export async function driveFor(job: Pick<Job, "drive_min" | "miles_out" | "pickup_address" | "job_date" | "start_time">, shop: string): Promise<Drive> {
   if (job.drive_min != null) return { min: job.drive_min, how: "typed" };
+  // Google Maps, with that morning's traffic (leaving about an hour before the start).
+  if (googleReady() && shop && job.pickup_address) {
+    const leave = job.start_time ? new Date(stocktonMoment(job.job_date, job.start_time).getTime() - 60 * 60_000).toISOString() : undefined;
+    const r = await driveRoute(shop, job.pickup_address, leave);
+    if (r) return { min: r.min, how: "google" };
+  }
   if (job.miles_out != null && Number(job.miles_out) > 0) return { min: milesToMinutes(Number(job.miles_out)), how: "miles" };
   if (!shop || !job.pickup_address) return null;
   const timeout = <T,>(p: Promise<T>) => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
@@ -75,18 +82,23 @@ export function meetPlan(job: Pick<Job, "meet_at" | "start_time">, drive: Drive,
   return { at: "shop", time: fmtMinutes(meet), leave: fmtMinutes(leave), drive, meetMin: meet, arriveMin: arrive };
 }
 
-/** Drive minutes between two addresses (estimate from the map until Google Maps is set up). */
-async function driveBetween(from: string, to: string): Promise<number | null> {
+/** Drive minutes between two addresses: Google Maps with traffic when set up, otherwise an estimate from the map. */
+async function driveBetween(from: string, to: string, leaveAt?: string): Promise<{ min: number; google: boolean } | null> {
   if (!from.trim() || !to.trim()) return null;
+  if (googleReady()) {
+    const r = await driveRoute(from, to, leaveAt);
+    if (r) return { min: r.min, google: true };
+  }
   const timeout = <T,>(p: Promise<T>) => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
   const [a, b] = await Promise.all([timeout(geocode(from)), timeout(geocode(to))]);
   if (!a || !b) return null;
-  return milesToMinutes(milesBetween(a, b) * ROAD_FACTOR);
+  return { min: milesToMinutes(milesBetween(a, b) * ROAD_FACTOR), google: false };
 }
 
 function driveText(d: Drive) {
   if (!d) return "Drive time unknown (figured 30 min)";
   if (d.how === "typed") return `${d.min} min drive`;
+  if (d.how === "google") return `${d.min} min drive (Google, with traffic)`;
   return `About ${d.min} min drive`;
 }
 
@@ -125,10 +137,14 @@ export async function loadMeet(
       const mineAtSite = plan.at === "site" || site.some((s) => s.job_id === j.id && s.crew_id === me.id);
       const target = mineAtSite ? plan.arriveMin : plan.meetMin;
       let homeLeave = "";
-      let homeDrive: number | null = null;
+      let homeDrive: { min: number; google: boolean } | null = null;
       if (onJob && me.role !== "owner" && home && target != null) {
-        homeDrive = await driveBetween(home, mineAtSite ? j.pickup_address : settings.shop_address);
-        if (homeDrive != null) homeLeave = fmtMinutes(Math.floor((target - homeDrive) / 5) * 5);
+        // Leaving roughly 30 minutes before they need to be there, for that morning's traffic.
+        const hh = String(Math.floor(Math.max(0, target - 30) / 60)).padStart(2, "0");
+        const mm = String(Math.max(0, target - 30) % 60).padStart(2, "0");
+        const leaveAt = stocktonMoment(j.job_date, `${hh}:${mm}`).toISOString();
+        homeDrive = await driveBetween(home, mineAtSite ? j.pickup_address : settings.shop_address, leaveAt);
+        if (homeDrive) homeLeave = fmtMinutes(Math.floor((target - homeDrive.min) / 5) * 5);
       }
       const locked = meetLocked(j.job_date);
       const here = site.filter((s) => s.job_id === j.id);
@@ -147,7 +163,7 @@ export async function loadMeet(
         arriveBy: plan.arriveMin != null ? fmtMinutes(plan.arriveMin) : "",
         early: settings.arrive_early_min,
         homeLeave,
-        homeDriveText: homeDrive != null ? `about ${homeDrive} min from your home to ${mineAtSite ? "the job" : "the shop"}` : "",
+        homeDriveText: homeDrive ? `about ${homeDrive.min} min from your home to ${mineAtSite ? "the job" : "the shop"}${homeDrive.google ? " (Google Maps, with traffic)" : " (estimate until Google Maps is set up)"}` : "",
         needsHome: onJob && me.role !== "owner" && !home,
       });
     }),

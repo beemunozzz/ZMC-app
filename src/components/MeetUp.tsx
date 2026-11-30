@@ -65,7 +65,7 @@ export function MeetUp(m: MeetInfo) {
           {m.homeLeave && (
             <p className="mt-1 text-[15px] font-semibold text-primary">
               🏠 Leave home by {m.homeLeave}
-              <span className="block text-xs font-normal text-muted">{m.homeDriveText} (estimate until Google Maps is set up)</span>
+              <span className="block text-xs font-normal text-muted">{m.homeDriveText}</span>
             </p>
           )}
           {m.needsHome && (

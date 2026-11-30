@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { HouseFields } from "@/components/HouseFields";
+import { AddressInput } from "@/components/AddressInput";
 import { JOB_TYPES } from "@/lib/jobs";
 import { REFER_ITEMS, roundTo5, flatRate, fmtDuration, money, parseDrive, priceQuote, suggestedNte, type Prices } from "@/lib/pricing";
 import { truckCost, type OwnerCosts } from "@/lib/truck-cost";
@@ -86,7 +87,7 @@ export function QuoteForm({
     const dropoff = String(f?.get("dropoff_address") ?? "");
     startEstimate(async () => {
       setEstMsg({});
-      const r = await estimateTrip(pickup, dropoff);
+      const r = await estimateTrip(pickup, dropoff, v.move_date, v.start_time, Number(v.est_hours) || 0);
       if (r.error) return setEstMsg({ error: r.error });
       setV((o) => ({
         ...o,
@@ -96,7 +97,11 @@ export function QuoteForm({
         drive_out: minsText(r.drive_out),
         drive_back: minsText(r.drive_back),
       }));
-      setEstMsg({ ok: "Filled in from Zach's address. These are estimates (straight-line map distance × 1.25); change any number if you know better." });
+      setEstMsg({
+        ok: r.google
+          ? `Filled in from Google Maps${r.traffic ? ", with traffic for that day and time" : ""}. Change any number if you know better.`
+          : "Filled in from Zach's address. These are estimates (straight-line map distance × 1.25); change any number if you know better.",
+      });
     });
   }
   const tc0 = quote?.truck_cost ?? {};
@@ -254,7 +259,7 @@ export function QuoteForm({
           <h2 className={heading}>Pickup</h2>
           <label className={label}>
             Pickup address
-            <input name="pickup_address" defaultValue={quote?.pickup_address} placeholder="Street, city" className={input} autoComplete="off" />
+            <AddressInput name="pickup_address" defaultValue={quote?.pickup_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at pickup</p>
           <HouseFields prefix="pickup" house={quote?.pickup_house ?? {}} onStories={(s) => setStories((o) => ({ ...o, p: s }))} />
@@ -264,7 +269,7 @@ export function QuoteForm({
           <h2 className={heading}>Drop-off</h2>
           <label className={label}>
             Drop-off address
-            <input name="dropoff_address" defaultValue={quote?.dropoff_address} placeholder="Street, city" className={input} autoComplete="off" />
+            <AddressInput name="dropoff_address" defaultValue={quote?.dropoff_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at drop-off</p>
           <HouseFields prefix="dropoff" house={quote?.dropoff_house ?? {}} onStories={(s) => setStories((o) => ({ ...o, d: s }))} />
