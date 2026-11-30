@@ -20,6 +20,8 @@ Updated each time a new service is added.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Keys that let the app send phone notifications | They move with the Vercel project. Nothing to do. (If they're ever changed, everyone has to turn notifications on again.) |
 | `CRON_SECRET` | Key for the nightly "job tomorrow" reminder timer | Moves with the Vercel project. If it is ever changed, make a new one in the app (Notifications → One-time setup) so the database fingerprint matches. |
 
+**Business email for new sign-ups (Nov 30):** Zacherysmovingco@gmail.com. Accounts made with it (RentCast first) are already Zach's, so they don't need transferring; just make sure Zach has the passwords.
+
 ## Coming soon (Phase 3)
 
 | Service | What it does | Holds data? | How it moves to Zach | Time |
