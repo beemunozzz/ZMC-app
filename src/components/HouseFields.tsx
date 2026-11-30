@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState, useTransition } from "react";
+import { lookupHouse } from "@/app/house-actions";
 import { HOUSE_FIELDS, type House } from "@/lib/jobs";
 
 const input =
@@ -8,7 +10,51 @@ const label = "flex min-w-0 flex-col gap-1 text-sm font-medium text-ink";
 
 /** The 8 house-detail boxes for one address. Field names: `${prefix}_type`, `${prefix}_beds`, ... */
 export function HouseFields({ prefix, house, onStories }: { prefix: string; house: House; onStories?: (v: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
+  const [pending, start] = useTransition();
+
+  // Look up the address typed above (`${prefix}_address`) and fill in the boxes. "Gated" is left as is.
+  const lookup = () =>
+    start(async () => {
+      setMsg({});
+      const form = box.current?.closest("form");
+      const addr = (form?.elements.namedItem(`${prefix}_address`) as HTMLInputElement | null)?.value ?? "";
+      const r = await lookupHouse(addr);
+      if (r.error) return setMsg({ error: r.error });
+      if (r.notFound || !r.house) return setMsg({ error: "No match for that address. Check the spelling, or fill in the details by hand." });
+      let filled = 0;
+      for (const f of HOUSE_FIELDS) {
+        const v = r.house[f.key];
+        const el = form?.elements.namedItem(`${prefix}_${f.key}`) as HTMLInputElement | HTMLSelectElement | null;
+        if (!el || !v) continue;
+        el.value = v;
+        filled++;
+        if (f.key === "stories") onStories?.(v);
+      }
+      setMsg({
+        ok: `Filled in ${filled} detail${filled === 1 ? "" : "s"}${r.cached ? " (looked up before, free)" : r.left != null ? ` · ${r.left} free lookup${r.left === 1 ? "" : "s"} left this month` : ""}. Check them, and set Gated.`,
+      });
+    });
+
   return (
+    <div ref={box} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={lookup}
+          disabled={pending}
+          className="press h-10 rounded-xl border border-primary/40 bg-primary/10 px-3 text-sm font-semibold text-primary disabled:opacity-60"
+        >
+          {pending ? "Looking up…" : "🏠 Look up house details"}
+        </button>
+        {msg.ok && <span className="text-xs text-ok">✓ {msg.ok}</span>}
+        {msg.error && (
+          <span role="alert" className="text-xs text-bad">
+            {msg.error}
+          </span>
+        )}
+      </div>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {HOUSE_FIELDS.map((f) => (
         <label key={f.key} className={label}>
@@ -37,6 +83,7 @@ export function HouseFields({ prefix, house, onStories }: { prefix: string; hous
           )}
         </label>
       ))}
+    </div>
     </div>
   );
 }

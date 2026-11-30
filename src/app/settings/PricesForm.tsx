@@ -52,6 +52,11 @@ const GROUPS: { title: string; note?: string; fields: Field[] }[] = [
       { key: "nte_cushion_hours", label: "Suggested not-to-exceed cushion", suffix: "extra hours on top of the estimate", step: 0.5 },
     ],
   },
+  {
+    title: "House lookups (RentCast)",
+    note: "The free plan includes 50 lookups a month, then $0.20 each. The app stops at this number, so it never costs money unless you raise it. Addresses looked up before are free.",
+    fields: [{ key: "rentcast_monthly_limit", label: "Lookups per month", suffix: "new addresses (45 keeps you inside the free plan)", step: 1 }],
+  },
 ];
 
 export function PricesForm({ prices }: { prices: Prices }) {

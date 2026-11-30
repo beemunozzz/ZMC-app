@@ -40,6 +40,7 @@ export async function savePrices(_: SettingsState, form: FormData): Promise<Sett
     if (raw === "" || !Number.isFinite(n) || n < 0) return { error: "Every price needs a number (0 or more)." };
     (row as Record<string, number>)[k] = n;
   }
+  if (!Number.isInteger(row.rentcast_monthly_limit) || (row.rentcast_monthly_limit ?? 0) > 1000) return { error: "House lookups per month should be a whole number up to 1000." };
   if (!row.long_day_hours) return { error: "A long day needs a number of hours (more than 0)." };
   if (!row.allin_movers || !Number.isInteger(row.allin_movers)) return { error: "Movers included must be a whole number, 1 or more." };
   if (!row.min_movers || !Number.isInteger(row.min_movers)) return { error: "Minimum movers must be a whole number, 1 or more." };
