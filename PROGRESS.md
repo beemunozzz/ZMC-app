@@ -155,7 +155,7 @@
 
 - Nov 28 (setup step 0029 applied): **Arrive early and "Leave home by".** Everyone reaches the job **5 minutes before the start**, always (fixed; Brandon: not a setting, and it never changes prices or the customer's clock). The truck leaves the shop a drive earlier, and the crew meets at the shop **10 minutes before that** (existing setting, renamed "Crew at the shop this many minutes before the truck leaves"). Example: 9:00 start, 40 min drive → job 8:55, truck leaves 8:15, crew at the shop 8:05; meeting at the site → be there 8:55. Each crew member's meet-up card adds **🏠 Leave home by …** from the home address in their My info, to the shop or, if they (or the whole job) meet at the site, to the pickup; "Add your home address" when it's missing. Drive times from homes are estimates (map distance) until Google Maps is set up, then they'll use real traffic for that time of day. Owners don't get a home time (the shop is home).
 
-- Nov 30 (setup step 0030 applied): **RentCast house lookups.** "🏠 Look up house details" under the pickup and drop-off address on quotes and jobs (Zach only) fills in type, stories, beds, baths, sq ft, garage spaces and year built from RentCast (`src/app/house-actions.ts`); Gated stays for Zach to set. Every result (even "no match") is saved in `house_cache`, so the same address is free next time. New lookups stop at **45 a month** (☰ → Prices → House lookups), inside the free plan's 50. Needs `RENTCAST_API_KEY` in Vercel (Brandon's to-do). Not tested against RentCast yet (needs the key).
+- Nov 30 (setup step 0030 applied): **RentCast house lookups.** "🏠 Look up house details" under the pickup and drop-off address on quotes and jobs (Zach only) fills in type, stories, beds, baths, sq ft, garage spaces and year built from RentCast (`src/app/house-actions.ts`); Gated stays for Zach to set. Every result (even "no match") is saved in `house_cache`, so the same address is free next time. New lookups stop at **45 a month** (☰ → Prices → House lookups), inside the free plan's 50. `RENTCAST_API_KEY` added in Vercel Nov 30.
 
 ## Next
 - Then: home-screen app icon (needs the logo files), and crew tools (clock in/out, photos).
@@ -301,7 +301,7 @@ Brandon's idea: when the crew runs into something hard (and figures it out), it 
 6. [ ] **Typical crew pay** (☰ → Prices → Our costs, now $20/hr) and each person's real pay rate (Payroll → Employees), so the job profit boxes are exact.
 7. [ ] **Try the welcome walkthrough** with one crew member (Demetri or Dylan): add their email on the Crew page, have them sign in, and watch the steps.
 8. [ ] Set up **Resend** (free) so "Forgot password" emails reach the crew (see below).
-9. [ ] **RentCast** (house details): sign up free at rentcast.io (API, free Developer plan; stop and ask if it wants a card), create an API key, add it in Vercel as `RENTCAST_API_KEY` (Sensitive), tell Claude "RentCast added".
+9. [x] **RentCast** (house details): key added in Vercel Nov 30 (account: the ZMC business Gmail, free plan). Old note: sign up free at rentcast.io (API, free Developer plan; stop and ask if it wants a card), create an API key, add it in Vercel as `RENTCAST_API_KEY` (Sensitive), tell Claude "RentCast added".
 
 ## To do later (Brandon's to-do list: "bring up my to-do list")
 - [x] **Turn on phone notifications (one time, about 5 minutes):** done Nov 30.
