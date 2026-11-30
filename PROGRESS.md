@@ -157,6 +157,8 @@
 
 - Nov 30 (setup step 0030 applied): **RentCast house lookups.** "🏠 Look up house details" under the pickup and drop-off address on quotes and jobs (Zach only) fills in type, stories, beds, baths, sq ft, garage spaces and year built from RentCast (`src/app/house-actions.ts`); Gated stays for Zach to set. Every result (even "no match") is saved in `house_cache`, so the same address is free next time. New lookups stop at **45 a month** (☰ → Prices → House lookups), inside the free plan's 50. `RENTCAST_API_KEY` added in Vercel Nov 30 (re-pasted once; any change to a key in Vercel needs a new publish to take effect).
 
+- Nov 30: **Google Maps built, off until the key is added** (`src/lib/google.ts`, server-only key `GOOGLE_MAPS_KEY`). (1) **Address suggestions** while typing (Places API New, biased to around Stockton) on quote and job pickup/drop-off and the crew's home address in My info (`AddressInput`). (2) **Drive times with traffic** (Routes API): quote "Fill in from Zach's address" uses real road miles and drive times for the move's day and time (shop → pickup an hour before the start, the middle drive mid-day, home after the end); meet-up shop → pickup uses that morning's traffic; each crew member's "Leave home by" uses traffic too. Everything falls back to the free estimates when Google isn't set up or doesn't answer. Brandon: Google Cloud billing (free trial) was pending verification on Nov 30.
+
 ## Next
 - Then: home-screen app icon (needs the logo files), and crew tools (clock in/out, photos).
 - Phase 3: address autocomplete (Google Places) and automatic house details (RentCast). Waiting on Brandon: OK to add a card to Google (with a daily cap), OK for RentCast's free plan, and which email to sign up with.
@@ -301,6 +303,8 @@ Brandon's idea: when the crew runs into something hard (and figures it out), it 
 6. [ ] **Typical crew pay** (☰ → Prices → Our costs, now $20/hr) and each person's real pay rate (Payroll → Employees), so the job profit boxes are exact.
 7. [ ] **Try the welcome walkthrough** with one crew member (Demetri or Dylan): add their email on the Crew page, have them sign in, and watch the steps.
 8. [ ] Set up **Resend** (free) so "Forgot password" emails reach the crew (see below).
+10. [ ] **Google Maps** (ZMC Gmail): once billing is Active, enable **Places API (New)** and **Routes API**, create one API key restricted to those two, set daily caps and a $5 budget alert, add it in Vercel as `GOOGLE_MAPS_KEY` (Sensitive), tell Claude "Google added".
+11. [ ] **RentCast plan:** activate the free Developer plan at app.rentcast.io/app/api (the key works; it said "not associated with an active API subscription"). Ask before adding a card.
 9. [x] **RentCast** (house details): key added in Vercel Nov 30 (account: the ZMC business Gmail, free plan). Old note: sign up free at rentcast.io (API, free Developer plan; stop and ask if it wants a card), create an API key, add it in Vercel as `RENTCAST_API_KEY` (Sensitive), tell Claude "RentCast added".
 
 ## To do later (Brandon's to-do list: "bring up my to-do list")
