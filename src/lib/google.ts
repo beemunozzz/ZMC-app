@@ -24,7 +24,10 @@ export async function suggestAddresses(input: string, session: string): Promise<
       signal: AbortSignal.timeout(4000),
       cache: "no-store",
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.error(`[google] address suggestions refused (${res.status}): ${(await res.text()).slice(0, 300)}`);
+      return [];
+    }
     const data = (await res.json()) as { suggestions?: { placePrediction?: { text?: { text?: string } } }[] };
     return (data.suggestions ?? [])
       .map((s) => (s.placePrediction?.text?.text ?? "").replace(/, USA$/, ""))
@@ -70,7 +73,10 @@ export async function driveRoute(from: string, to: string, leaveAt?: string): Pr
       }),
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[google] drive time refused (${res.status}): ${(await res.text()).slice(0, 300)}`);
+      return null;
+    }
     const data = (await res.json()) as { routes?: { duration?: string; distanceMeters?: number }[] };
     const r = data.routes?.[0];
     if (!r?.duration) return null;

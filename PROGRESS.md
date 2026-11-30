@@ -303,7 +303,7 @@ Brandon's idea: when the crew runs into something hard (and figures it out), it 
 6. [ ] **Typical crew pay** (☰ → Prices → Our costs, now $20/hr) and each person's real pay rate (Payroll → Employees), so the job profit boxes are exact.
 7. [ ] **Try the welcome walkthrough** with one crew member (Demetri or Dylan): add their email on the Crew page, have them sign in, and watch the steps.
 8. [ ] Set up **Resend** (free) so "Forgot password" emails reach the crew (see below).
-10. [ ] **Google Maps** (ZMC Gmail): once billing is Active, enable **Places API (New)** and **Routes API**, create one API key restricted to those two, set daily caps and a $5 budget alert, add it in Vercel as `GOOGLE_MAPS_KEY` (Sensitive), tell Claude "Google added".
+10. [x] **Google Maps** (ZMC Gmail): `GOOGLE_MAPS_KEY` added in Vercel Nov 30. Old note: once billing is Active, enable **Places API (New)** and **Routes API**, create one API key restricted to those two, set daily caps and a $5 budget alert, add it in Vercel as `GOOGLE_MAPS_KEY` (Sensitive), tell Claude "Google added".
 11. [ ] **RentCast plan:** activate the free Developer plan at app.rentcast.io/app/api (the key works; it said "not associated with an active API subscription"). Ask before adding a card.
 9. [x] **RentCast** (house details): key added in Vercel Nov 30 (account: the ZMC business Gmail, free plan). Old note: sign up free at rentcast.io (API, free Developer plan; stop and ask if it wants a card), create an API key, add it in Vercel as `RENTCAST_API_KEY` (Sensitive), tell Claude "RentCast added".
 
