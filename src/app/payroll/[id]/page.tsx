@@ -38,17 +38,21 @@ async function Employee({ params }: Pick<PageProps<"/payroll/[id]">, "params">) 
   const today = todayISO();
   const [{ data: m }, { data: p }, { data: history }, { data: jobs }] = await Promise.all([
     supabase.from("crew_members").select("id, user_id, email, full_name, phone, role, active, employment, is_dev").eq("id", id).maybeSingle(),
-    supabase.from("crew_pay").select("hourly_rate, address, emergency_name, emergency_phone, hire_date, notes, terminated_at, termination_date, termination_reason").eq("crew_id", id).maybeSingle(),
+    supabase.from("crew_pay").select("hourly_rate, hire_date, notes, terminated_at, termination_date, termination_reason").eq("crew_id", id).maybeSingle(),
     supabase.from("pay_changes").select("id, old_rate, new_rate, effective_date, note").eq("crew_id", id).order("effective_date", { ascending: false }),
     supabase.from("jobs").select("id, lead_id, crew_ids, job_date, status").gte("job_date", today).in("status", ["booked", "confirmed"]),
   ]);
   if (!m) notFound();
   const member = m as CrewMember;
   const pay = (p ?? {}) as Partial<PayRow>;
+  // Home address and emergency contact: one copy, shared with their own My info.
+  const { data: prof } = await supabase.from("crew_profile").select(PROFILE_COLUMNS).eq("crew_id", id).maybeSingle();
+  const profile = (prof ?? null) as Profile | null;
   const info: PrivateInfo = {
-    address: pay.address ?? "",
-    emergency_name: pay.emergency_name ?? "",
-    emergency_phone: pay.emergency_phone ?? "",
+    address: profile?.address ?? "",
+    emergency_name: profile?.emergency_name ?? "",
+    emergency_relation: profile?.emergency_relation ?? "",
+    emergency_phone: profile?.emergency_phone ?? "",
     hire_date: pay.hire_date ?? null,
     notes: pay.notes ?? "",
   };
@@ -67,11 +71,7 @@ async function Employee({ params }: Pick<PageProps<"/payroll/[id]">, "params">) 
   const monthHours = entries.reduce((s, e) => s + entryHours(e), 0);
 
   // What they filled in themselves: info, regular schedule, and the setup checklist.
-  const [{ data: prof }, { data: wk }] = await Promise.all([
-    supabase.from("crew_profile").select(PROFILE_COLUMNS).eq("crew_id", id).maybeSingle(),
-    supabase.from("weekly_schedules").select(WEEKLY_COLUMNS).eq("crew_id", id).order("created_at"),
-  ]);
-  const profile = (prof ?? null) as Profile | null;
+  const { data: wk } = await supabase.from("weekly_schedules").select(WEEKLY_COLUMNS).eq("crew_id", id).order("created_at");
   const weeks = (wk ?? []) as WeeklySchedule[];
   const current = currentOf(weeks);
   const week = current ? cleanWeek(current.days) : null;
@@ -183,12 +183,11 @@ async function Employee({ params }: Pick<PageProps<"/payroll/[id]">, "params">) 
             {/* What they filled in */}
             <section className={card}>
               <h2 className={h2}>Filled in by {member.full_name.split(" ")[0]}</h2>
+              <p className="-mt-2 text-xs text-muted">Their address and emergency contact are in Contact info below. You and {member.full_name.split(" ")[0]} see and change the same copy.</p>
               {profile ? (
                 <dl className="grid gap-2 text-sm">
                   {(
                     [
-                      ["Address", profile.address],
-                      ["Emergency", [profile.emergency_name, profile.emergency_relation && `(${profile.emergency_relation})`, profile.emergency_phone].filter(Boolean).join(" ")],
                       ["License", profile.has_license == null ? "" : profile.has_license ? "Has a driver's license" : "No driver's license"],
                       ["Shirt", profile.shirt_size],
                       ["Shoes", profile.shoe_size],

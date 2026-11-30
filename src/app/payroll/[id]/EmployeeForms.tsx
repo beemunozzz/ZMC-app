@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { AddressInput } from "@/components/AddressInput";
 import { EMPLOYMENT, type CrewMember, type Employment } from "@/lib/crew-types";
 import { giveRaise, rehireEmployee, saveEmployee, terminateEmployee, type EmpState } from "../employee-actions";
 
@@ -12,6 +13,7 @@ const heading = "font-display text-lg font-extrabold uppercase text-ink";
 export type PrivateInfo = {
   address: string;
   emergency_name: string;
+  emergency_relation: string;
   emergency_phone: string;
   hire_date: string | null;
   notes: string;
@@ -46,12 +48,16 @@ export function InfoForm({ member, info, isMe }: { member: CrewMember; info: Pri
       </div>
       <label className={label}>
         Home address
-        <input name="address" defaultValue={info.address} placeholder="Street, city, ZIP" className={input} autoComplete="off" />
+        <AddressInput name="address" defaultValue={info.address} placeholder="Street, city, ZIP" className={input} />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <label className={label}>
           Emergency contact
           <input name="emergency_name" defaultValue={info.emergency_name} placeholder="Name" className={input} autoComplete="off" />
+        </label>
+        <label className={label}>
+          Relationship
+          <input name="emergency_relation" defaultValue={info.emergency_relation} placeholder="Mom, wife…" className={input} autoComplete="off" />
         </label>
         <label className={label}>
           Emergency phone

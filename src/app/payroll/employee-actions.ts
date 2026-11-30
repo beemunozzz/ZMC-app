@@ -45,9 +45,6 @@ export async function saveEmployee(_: EmpState, form: FormData): Promise<EmpStat
   const { error: e2 } = await supabase.from("crew_pay").upsert(
     {
       crew_id: id,
-      address: t(form, "address", 300),
-      emergency_name: t(form, "emergency_name", 120),
-      emergency_phone: t(form, "emergency_phone", 40),
       hire_date: hire || null,
       notes: t(form, "notes", 2000),
       updated_at: new Date().toISOString(),
@@ -55,6 +52,20 @@ export async function saveEmployee(_: EmpState, form: FormData): Promise<EmpStat
     { onConflict: "crew_id" },
   );
   if (e2) return { error: `Saved the basics, but not the private info: ${e2.message}` };
+  // Home address and emergency contact: the same copy they see and change in My info.
+  const { error: e3 } = await supabase.from("crew_profile").upsert(
+    {
+      crew_id: id,
+      address: t(form, "address", 200),
+      emergency_name: t(form, "emergency_name", 100),
+      emergency_relation: t(form, "emergency_relation", 60),
+      emergency_phone: t(form, "emergency_phone", 30),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "crew_id" },
+  );
+  if (e3) return { error: `Saved, but not the address or emergency contact: ${e3.message}` };
+  revalidatePath("/my-info");
   refresh(id);
   return { ok: "Saved." };
 }
