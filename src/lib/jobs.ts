@@ -13,6 +13,16 @@ export type House = {
   sqft?: string;
   garage?: string;
   built?: string;
+  /** Storage unit, office and assisted living (Dec 2026). */
+  unit?: string; // unit or room number
+  unit_size?: string; // storage: "10×10"
+  full?: string; // storage: how full
+  access?: string; // storage: drive-up / inside
+  room?: string; // assisted living: studio, 1 bed...
+  floor?: string;
+  elevator?: string;
+  dock?: string; // office: loading dock
+  desks?: string; // office: desks / workstations
 };
 
 export type Job = {
@@ -78,18 +88,57 @@ export const STATUS: Record<JobStatus, { label: string; cls: string }> = {
   canceled: { label: "Canceled", cls: "bg-bad/10 text-bad" },
 };
 
-export const HOUSE_TYPES = ["House", "Condo", "Townhouse", "Apartment", "Mobile home", "Duplex"];
+export const STORAGE = "Storage unit";
+export const OFFICE = "Office / business";
+export const ASSISTED = "Assisted living";
+export const HOUSE_TYPES = ["House", "Condo", "Townhouse", "Apartment", "Mobile home", "Duplex", STORAGE, OFFICE, ASSISTED];
 
-export const HOUSE_FIELDS: { key: keyof House; label: string; options?: string[]; placeholder?: string; mode?: "numeric" | "decimal" }[] = [
-  { key: "type", label: "Type", options: HOUSE_TYPES },
-  { key: "gated", label: "Gated", options: ["Yes", "No"] },
-  { key: "stories", label: "Stories", options: ["1", "2", "3"] },
-  { key: "beds", label: "Beds", mode: "numeric" },
-  { key: "baths", label: "Baths", mode: "decimal", placeholder: "2.5" },
-  { key: "sqft", label: "Sq ft", mode: "numeric" },
-  { key: "garage", label: "Garage spaces", mode: "numeric", placeholder: "0 = none" },
-  { key: "built", label: "Year built", mode: "numeric" },
-];
+type HouseField = { key: keyof House; label: string; options?: string[]; placeholder?: string; mode?: "numeric" | "decimal" };
+const FLOORS = ["1", "2", "3", "4", "5", "6+"];
+const F: Record<keyof House, HouseField> = {
+  type: { key: "type", label: "Type", options: HOUSE_TYPES },
+  gated: { key: "gated", label: "Gated", options: ["Yes", "No"] },
+  stories: { key: "stories", label: "Stories", options: ["1", "2", "3"] },
+  beds: { key: "beds", label: "Beds", mode: "numeric" },
+  baths: { key: "baths", label: "Baths", mode: "decimal", placeholder: "2.5" },
+  sqft: { key: "sqft", label: "Sq ft", mode: "numeric" },
+  garage: { key: "garage", label: "Garage spaces", mode: "numeric", placeholder: "0 = none" },
+  built: { key: "built", label: "Year built", mode: "numeric" },
+  unit: { key: "unit", label: "Unit #", placeholder: "214" },
+  unit_size: { key: "unit_size", label: "Unit size", options: ["5×5", "5×10", "5×15", "10×10", "10×15", "10×20", "10×25", "10×30"] },
+  full: { key: "full", label: "How full", options: ["¼ full", "½ full", "¾ full", "Full", "Packed tight"] },
+  access: { key: "access", label: "Access", options: ["Drive-up", "Inside, ground floor", "Inside, upstairs (elevator)", "Inside, upstairs (stairs)"] },
+  room: { key: "room", label: "Room size", options: ["Studio", "1 bed", "2 bed"] },
+  floor: { key: "floor", label: "Floor", options: FLOORS },
+  elevator: { key: "elevator", label: "Elevator", options: ["Yes", "Freight elevator", "No, stairs"] },
+  dock: { key: "dock", label: "Loading dock", options: ["Yes", "No"] },
+  desks: { key: "desks", label: "Desks", mode: "numeric", placeholder: "Workstations" },
+};
+
+/** Every detail box (the server reads these names). */
+export const HOUSE_FIELDS: HouseField[] = Object.values(F);
+
+/** The boxes that fit a type of property. Homes keep the original 8. */
+export function houseFieldsFor(type: string | undefined): HouseField[] {
+  const pick = (...k: (keyof House)[]) => k.map((x) => F[x]);
+  if (type === STORAGE) return pick("type", "gated", "unit", "unit_size", "full", "access");
+  if (type === OFFICE) return pick("type", "gated", "sqft", "floor", "elevator", "dock", "desks");
+  if (type === ASSISTED) return pick("type", "gated", "unit", "room", "floor", "elevator");
+  return pick("type", "gated", "stories", "beds", "baths", "sqft", "garage", "built");
+}
+
+/** A home: RentCast, Zillow and "See the house" fit. Storage, offices and assisted living don't. */
+export const isHome = (type: string | undefined) => type !== STORAGE && type !== OFFICE && type !== ASSISTED;
+
+/** Stairs to carry things up or down at this address (2+ story home, an upper floor without an elevator, an upstairs storage unit). */
+export function hasStairs(h: House | null | undefined) {
+  if (!h) return false;
+  if (h.type === STORAGE) return h.access === "Inside, upstairs (stairs)";
+  if (h.type === OFFICE || h.type === ASSISTED) return !!h.floor && h.floor !== "1" && h.elevator === "No, stairs";
+  return Number(h.stories) >= 2;
+}
+
+const ordinal = (f: string) => (f === "6+" ? "6th floor or higher" : `${f}${f === "1" ? "st" : f === "2" ? "nd" : f === "3" ? "rd" : "th"} floor`);
 
 /** "House · 2 stories · 3 bed · 2.5 bath · 1,878 sq ft · 2-car garage · built 1998" */
 export function houseLine(h: House | null | undefined) {
@@ -97,6 +146,23 @@ export function houseLine(h: House | null | undefined) {
   const v = (k: keyof House) => String(h[k] ?? "").trim();
   const parts: string[] = [];
   if (v("type")) parts.push(v("type"));
+  if (!isHome(v("type"))) {
+    if (v("unit")) parts.push(h.type === ASSISTED ? `room ${v("unit")}` : `#${v("unit")}`);
+    if (v("unit_size")) parts.push(v("unit_size"));
+    if (v("full")) parts.push(v("full"));
+    if (v("access")) parts.push(v("access").toLowerCase());
+    if (v("room")) parts.push(v("room"));
+    if (v("sqft")) {
+      const n = Number(v("sqft").replace(/,/g, ""));
+      parts.push(n ? `${n.toLocaleString("en-US")} sq ft` : `${v("sqft")} sq ft`);
+    }
+    if (v("floor")) parts.push(ordinal(v("floor")));
+    if (v("elevator")) parts.push(v("elevator") === "Yes" ? "elevator" : v("elevator") === "No, stairs" ? "no elevator" : "freight elevator");
+    if (v("dock") === "Yes") parts.push("loading dock");
+    if (v("desks")) parts.push(`${v("desks")} desks`);
+    if (/^y/i.test(v("gated"))) parts.push("gated");
+    return parts.join(" · ");
+  }
   if (v("stories")) parts.push(v("stories") === "1" ? "1 story" : `${v("stories")} stories`);
   if (v("beds")) parts.push(`${v("beds")} bed`);
   if (v("baths")) parts.push(`${v("baths")} bath`);

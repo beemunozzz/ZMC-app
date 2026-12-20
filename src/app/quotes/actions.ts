@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { isISODate } from "@/lib/dates";
-import { HOUSE_FIELDS, JOB_TYPES, type House } from "@/lib/jobs";
+import { houseFieldsFor, JOB_TYPES, type House } from "@/lib/jobs";
 import { flatRate, parseDrive, priceQuote, suggestedNte } from "@/lib/pricing";
 import type { QuoteStatus } from "@/lib/quotes";
 import { getOwnerCosts, getPrices } from "@/lib/settings";
@@ -22,7 +22,7 @@ function numOrNull(form: FormData, key: string) {
 }
 function house(form: FormData, prefix: string): House {
   const h: House = {};
-  for (const f of HOUSE_FIELDS) {
+  for (const f of houseFieldsFor(text(form, `${prefix}_type`, 40))) {
     const v = text(form, `${prefix}_${f.key}`, 40);
     if (v) h[f.key] = v;
   }

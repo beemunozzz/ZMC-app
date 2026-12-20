@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ROLE_LABEL, type Role } from "@/lib/crew-types";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
-import { JOB_TYPES, STATUS, type Job } from "@/lib/jobs";
+import { JOB_TYPES, STATUS, type Job, hasStairs } from "@/lib/jobs";
 import { REFER_ITEMS } from "@/lib/pricing";
 import { AVAIL_STYLE, availabilityFor, type JobSlot, type TimeOff } from "@/lib/availability";
 import type { Week } from "@/lib/regular";
@@ -34,12 +34,12 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
   const [lead, setLead] = useState(job?.lead_id ?? "");
   const [picked, setPicked] = useState<string[]>(job?.crew_ids ?? []);
   const [movers, setMovers] = useState(job?.movers_needed ?? 2);
-  const [stories, setStories] = useState({ p: job?.pickup_house.stories ?? "", d: job?.dropoff_house.stories ?? "" });
+  const [stairs, setStairs] = useState({ p: hasStairs(job?.pickup_house), d: hasStairs(job?.dropoff_house) });
   const [special, setSpecial] = useState(`${job?.heavy_items ?? ""} ${job?.notes ?? ""}`);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const assigned = (lead ? 1 : 0) + picked.filter((id) => id !== lead).length;
-  const twoStory = Number(stories.p) >= 2 || Number(stories.d) >= 2;
+  const twoStory = stairs.p || stairs.d;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
@@ -70,7 +70,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
             <AddressInput name="pickup_address" defaultValue={job?.pickup_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at pickup</p>
-          <HouseFields prefix="pickup" house={job?.pickup_house ?? {}} onStories={(v) => setStories((s) => ({ ...s, p: v }))} />
+          <HouseFields prefix="pickup" house={job?.pickup_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, p: x }))} />
         </section>
 
         {/* 3. Drop-off address, then its house details */}
@@ -81,7 +81,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
             <AddressInput name="dropoff_address" defaultValue={job?.dropoff_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at drop-off</p>
-          <HouseFields prefix="dropoff" house={job?.dropoff_house ?? {}} onStories={(v) => setStories((s) => ({ ...s, d: v }))} />
+          <HouseFields prefix="dropoff" house={job?.dropoff_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, d: x }))} />
         </section>
 
         {/* 4. Customer */}
@@ -171,7 +171,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
             />
           </label>
           {twoStory && movers < 3 && (
-            <p className="rounded-xl bg-warn/12 px-3 py-2 text-sm text-warn">Two-story home: think about a 3rd mover.</p>
+            <p className="rounded-xl bg-warn/12 px-3 py-2 text-sm text-warn">Stairs at one of the addresses: think about a 3rd mover.</p>
           )}
 
           <label className={label}>

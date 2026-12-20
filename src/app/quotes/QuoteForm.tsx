@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
-import { JOB_TYPES } from "@/lib/jobs";
+import { JOB_TYPES, hasStairs } from "@/lib/jobs";
 import { REFER_ITEMS, roundTo5, flatRate, fmtDuration, money, parseDrive, priceQuote, suggestedNte, type Prices } from "@/lib/pricing";
 import { truckCost, type OwnerCosts } from "@/lib/truck-cost";
 import { hourChoices, hoursLabel, moverChoices } from "@/lib/choices";
@@ -113,7 +113,7 @@ export function QuoteForm({
     fuel: tc0.fuel ?? "unleaded",
     follow: tc0.follow_miles != null && tc0.type === "oneway" ? String(tc0.follow_miles) : "",
   });
-  const [stories, setStories] = useState({ p: quote?.pickup_house.stories ?? "", d: quote?.dropoff_house.stories ?? "" });
+  const [stairs, setStairs] = useState({ p: hasStairs(quote?.pickup_house), d: hasStairs(quote?.dropoff_house) });
   const [copied, setCopied] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -169,7 +169,7 @@ export function QuoteForm({
     prices,
   );
   const refer = REFER_ITEMS.test(v.heavy_items);
-  const twoStory = Number(stories.p) >= 2 || Number(stories.d) >= 2;
+  const twoStory = stairs.p || stairs.d;
   const booked = !!quote?.job_id;
 
   async function copy() {
@@ -262,7 +262,7 @@ export function QuoteForm({
             <AddressInput name="pickup_address" defaultValue={quote?.pickup_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at pickup</p>
-          <HouseFields prefix="pickup" house={quote?.pickup_house ?? {}} onStories={(s) => setStories((o) => ({ ...o, p: s }))} />
+          <HouseFields prefix="pickup" house={quote?.pickup_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, p: x }))} />
         </section>
 
         <section className={section}>
@@ -272,7 +272,7 @@ export function QuoteForm({
             <AddressInput name="dropoff_address" defaultValue={quote?.dropoff_address} placeholder="Street, city" className={input} />
           </label>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at drop-off</p>
-          <HouseFields prefix="dropoff" house={quote?.dropoff_house ?? {}} onStories={(s) => setStories((o) => ({ ...o, d: s }))} />
+          <HouseFields prefix="dropoff" house={quote?.dropoff_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, d: x }))} />
         </section>
 
         <section className={section}>
@@ -334,7 +334,7 @@ export function QuoteForm({
             </label>
           </div>
           {twoStory && Number(v.movers) < 3 && (
-            <p className="rounded-xl bg-warn/12 px-3 py-2 text-sm text-warn">Two-story home: think about a 3rd mover.</p>
+            <p className="rounded-xl bg-warn/12 px-3 py-2 text-sm text-warn">Stairs at one of the addresses: think about a 3rd mover.</p>
           )}
           <p className="text-xs text-muted">
             The clock runs from arrival at the first address until unloading is done at the last one. The drive between the customer&apos;s addresses is on the clock.

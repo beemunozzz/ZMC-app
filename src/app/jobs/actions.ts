@@ -6,7 +6,7 @@ import { requireMember } from "@/lib/crew";
 import { notify } from "@/lib/push";
 import { fmtDay, fmtTime } from "@/lib/dates";
 import { isISODate } from "@/lib/dates";
-import { HOUSE_FIELDS, JOB_TYPES, type House, type JobStatus, type Truck } from "@/lib/jobs";
+import { houseFieldsFor, JOB_TYPES, type House, type JobStatus, type Truck } from "@/lib/jobs";
 
 export type JobFormState = { error?: string };
 
@@ -19,7 +19,7 @@ function text(form: FormData, key: string, max = 500) {
 
 function house(form: FormData, prefix: string): House {
   const h: House = {};
-  for (const f of HOUSE_FIELDS) {
+  for (const f of houseFieldsFor(text(form, `${prefix}_type`, 40))) {
     const v = text(form, `${prefix}_${f.key}`, 40);
     if (v) h[f.key] = v;
   }
