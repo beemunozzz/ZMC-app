@@ -101,7 +101,7 @@ export function NewJobPhotos({ jobId }: { jobId: string }) {
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={300}
-        placeholder="Note, e.g. Massage chair, about 300 lb (optional)"
+        placeholder="Note, e.g. Massage chair (optional)"
         className="h-11 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-base text-ink outline-none focus:border-primary"
       />
       <label className={`press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line font-semibold ${busy ? "pointer-events-none text-muted" : "bg-bg text-primary"}`}>
