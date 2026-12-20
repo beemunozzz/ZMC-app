@@ -1,9 +1,10 @@
 // Job photos (server). Files live in the private "job-photos" folder in Supabase Storage as <job id>/<photo id>.jpg.
 // Only Zach and the crew on that job can see them (database rules, step 35). Never shown to customers.
-export type PhotoKind = "items" | "before" | "damage" | "after";
+export type PhotoKind = "items" | "prejob" | "before" | "damage" | "after";
 export const PHOTO_KINDS: { key: PhotoKind; label: string; hint: string }[] = [
   { key: "items", label: "Items", hint: "Photos the customer sent of their things" },
-  { key: "before", label: "Before", hint: "How things looked before we started" },
+  { key: "prejob", label: "Pre-job", hint: "Taken before move day, e.g. a walkthrough or estimate visit" },
+  { key: "before", label: "Before", hint: "On move day, when the crew arrives, before we start" },
   { key: "damage", label: "Damage", hint: "Damage we found or caused (needs a note; tells Zach)" },
   { key: "after", label: "After", hint: "How we left it" },
 ];

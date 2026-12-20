@@ -22,6 +22,7 @@ async function shrink(file: File): Promise<Blob> {
 
 const badge: Record<PhotoKind, string> = {
   items: "bg-primary text-white dark:text-navy",
+  prejob: "bg-tape text-navy",
   before: "bg-ink/70 text-white",
   damage: "bg-bad-fill text-white",
   after: "bg-ok text-white dark:text-navy",
@@ -124,7 +125,7 @@ export function JobPhotos({
 
       {canAdd && (
         <div className="flex flex-col gap-2 border-t border-line pt-3">
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-bg p-1" role="radiogroup" aria-label="What kind of photo">
+          <div className="grid grid-cols-5 gap-1 rounded-xl bg-bg p-1" role="radiogroup" aria-label="What kind of photo">
             {PHOTO_KINDS.map((k) => (
               <button
                 key={k.key}
@@ -132,7 +133,7 @@ export function JobPhotos({
                 role="radio"
                 aria-checked={kind === k.key}
                 onClick={() => setKind(k.key)}
-                className={`press h-9 rounded-lg text-[13px] font-semibold ${kind === k.key ? (k.key === "damage" ? "bg-bad-fill text-white" : "bg-card text-ink shadow-sm") : "text-muted"}`}
+                className={`press h-9 rounded-lg px-0.5 text-[12px] font-semibold ${kind === k.key ? (k.key === "damage" ? "bg-bad-fill text-white" : "bg-card text-ink shadow-sm") : "text-muted"}`}
               >
                 {k.label}
               </button>

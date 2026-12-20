@@ -6,7 +6,7 @@ import { notify } from "@/lib/push";
 import { BUCKET, type PhotoKind } from "@/lib/photos";
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const KINDS: PhotoKind[] = ["items", "before", "damage", "after"];
+const KINDS: PhotoKind[] = ["items", "prejob", "before", "damage", "after"];
 
 /** After the phone uploads the file: save the photo on the job. A damage photo tells Zach right away. */
 export async function addJobPhoto(jobId: string, path: string, kind: string, note: string): Promise<{ error?: string }> {
