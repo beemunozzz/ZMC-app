@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { JobPhotos } from "@/components/JobPhotos";
+import { loadJobPhotos } from "@/lib/photos";
 import { Icon } from "@/components/Icon";
 import { TruckReserved } from "@/components/TruckReserved";
 import { CrewSwap } from "@/components/CrewSwap";
@@ -78,6 +80,7 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
 
   // Texting: the owner can send all three; the job's crew lead can send "On my way".
   const isLead = job.lead_id === me.id;
+  const photos = await loadJobPhotos(supabase, job.id);
   const canText = (isOwner || isLead) && job.status !== "canceled" && job.status !== "done";
   const prices = canText ? await getPrices(supabase) : null;
   const { data: sentRow } = isOwner
@@ -255,6 +258,15 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
             )}
           {isOwner && job.quote_id && row("Quote", <Link href={`/quotes/${job.quote_id}`} className="font-semibold text-primary">View the quote</Link>)}
         </dl>
+
+        {/* Photos: the customer's photos of their items, and the crew's before / damage / after photos */}
+        <JobPhotos
+          jobId={job.id}
+          photos={photos}
+          meId={me.id}
+          isOwner={isOwner && !previewing}
+          canAdd={!previewing && job.status !== "canceled" && (isOwner || people.includes(me.id))}
+        />
 
         {isOwner && isLive(job) && candidates ? (
           <CrewSwap
