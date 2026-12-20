@@ -4,7 +4,7 @@ import { readHouse, readStops } from "@/lib/address-form";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { isISODate } from "@/lib/dates";
-import { JOB_TYPES, parseTruck } from "@/lib/jobs";
+import { JOB_TYPES, parseTruck, parseTruckSize } from "@/lib/jobs";
 import { flatRate, parseDrive, priceQuote, suggestedNte } from "@/lib/pricing";
 import type { QuoteStatus } from "@/lib/quotes";
 import { getOwnerCosts, getPrices } from "@/lib/settings";
@@ -106,6 +106,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
     heavy_items: text(form, "heavy_items", 500),
     notes: text(form, "notes", 4000),
     truck,
+    truck_size: truck === "none" ? "" : parseTruckSize(text(form, "truck_size", 30)),
     movers,
     est_hours,
     miles_out,
@@ -162,6 +163,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
       customer_phone: row.customer_phone,
       job_type,
       truck,
+      truck_size: row.truck_size,
       status: "booked",
       movers_needed: price.movers,
       heavy_items: row.heavy_items,

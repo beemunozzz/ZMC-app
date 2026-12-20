@@ -7,7 +7,7 @@ import { requireMember } from "@/lib/crew";
 import { notify } from "@/lib/push";
 import { fmtDay, fmtTime } from "@/lib/dates";
 import { isISODate } from "@/lib/dates";
-import { JOB_TYPES, parseTruck, type JobStatus, type Truck } from "@/lib/jobs";
+import { JOB_TYPES, parseTruck, parseTruckSize, type JobStatus, type Truck } from "@/lib/jobs";
 
 export type JobFormState = { error?: string };
 
@@ -69,6 +69,7 @@ export async function saveJob(_: JobFormState, form: FormData): Promise<JobFormS
     customer_phone: text(form, "customer_phone", 40),
     job_type,
     truck,
+    truck_size: truck === "none" ? "" : parseTruckSize(text(form, "truck_size", 30)),
     status,
     movers_needed,
     lead_id,

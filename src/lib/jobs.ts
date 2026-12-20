@@ -7,6 +7,13 @@ export type Truck = "ours" | "theirs" | "none";
 /** Who brings the truck. "No truck": e.g. moving things around the same property (priced like labor only). */
 export const TRUCK_LABEL: Record<Truck, string> = { ours: "ZMC provides the truck", theirs: "Customer provides the truck", none: "No truck" };
 export const TRUCKS = Object.keys(TRUCK_LABEL) as Truck[];
+/** Truck size, when known (blank = not known). Prices still assume our 26' box truck. */
+export const TRUCK_SIZES = ["26' box truck", "20' box truck", "15' box truck", "10' box truck", "Cargo van", "Pickup truck", "Pickup + trailer", "Trailer"];
+export const parseTruckSize = (v: string) => (TRUCK_SIZES.includes(v) ? v : "");
+/** "our 26' box truck" / "our pickup truck" (customer-facing). Blank size = the usual 26' box truck. */
+export const ourTruckName = (size?: string | null) => `our ${(size || TRUCK_SIZES[0]).replace(/^Pickup/, "pickup").replace(/^Cargo/, "cargo").replace(/^Trailer/, "trailer")}`;
+/** "ZMC provides the truck · Pickup truck" */
+export const truckLine = (truck: Truck, size?: string | null) => [TRUCK_LABEL[truck] ?? TRUCK_LABEL.ours, truck !== "none" ? size : ""].filter(Boolean).join(" · ");
 export const parseTruck = (v: string): Truck | null => (TRUCKS.includes(v as Truck) ? (v as Truck) : null);
 
 export type House = {
@@ -61,6 +68,8 @@ export type Job = {
   customer_phone: string;
   job_type: string;
   truck: Truck;
+  /** "26' box truck", "Pickup truck", ... blank = not known. */
+  truck_size?: string;
   status: JobStatus;
   movers_needed: number;
   lead_id: string | null;
@@ -91,7 +100,7 @@ export type Job = {
 };
 
 export const JOB_COLUMNS =
-  "id, job_date, start_time, est_hours, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, customer_name, customer_phone, job_type, truck, status, movers_needed, lead_id, crew_ids, heavy_items, notes, nte, quote_id, meet_at, drive_min, miles_out, load_extra, truck_reserved_at, wx_saved, confirm7_sent_at, confirm2_sent_at, arrived_at, loaded_at, at_dropoff_at, done_at";
+  "id, job_date, start_time, est_hours, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, customer_name, customer_phone, job_type, truck, truck_size, status, movers_needed, lead_id, crew_ids, heavy_items, notes, nte, quote_id, meet_at, drive_min, miles_out, load_extra, truck_reserved_at, wx_saved, confirm7_sent_at, confirm2_sent_at, arrived_at, loaded_at, at_dropoff_at, done_at";
 
 export const JOB_TYPES = [
   "Full move",
@@ -100,6 +109,7 @@ export const JOB_TYPES = [
   "Same property",
   "Load only",
   "Unload only",
+  "Item pickup / delivery",
   "Storage unit",
   "Pod load/unload",
   "Office move",

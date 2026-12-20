@@ -5,7 +5,7 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
-import { JOB_TYPES, TRUCKS, TRUCK_LABEL, hasStairs, type Truck } from "@/lib/jobs";
+import { JOB_TYPES, TRUCKS, TRUCK_LABEL, TRUCK_SIZES, hasStairs, type Truck } from "@/lib/jobs";
 import { REFER_ITEMS, roundTo5, flatRate, fmtDuration, money, parseDrive, priceQuote, suggestedNte, type Prices } from "@/lib/pricing";
 import { truckCost, type OwnerCosts } from "@/lib/truck-cost";
 import { hourChoices, hoursLabel, moverChoices } from "@/lib/choices";
@@ -48,6 +48,7 @@ export function QuoteForm({
     move_date: quote?.move_date ?? "",
     start_time: quote?.start_time?.slice(0, 5) ?? "08:00",
     truck: quote?.truck ?? ("ours" as Truck),
+    truck_size: quote?.truck_size ?? "",
     movers: str(quote?.movers ?? prices.min_movers),
     est_hours: quote?.est_hours != null ? String(Number(quote.est_hours)) : "",
     miles_out: str(quote?.miles_out),
@@ -323,6 +324,17 @@ export function QuoteForm({
                 ))}
               </select>
             </label>
+            {v.truck !== "none" && (
+              <label className={`${label} col-span-2 sm:col-span-1`}>
+                Truck size
+                <select name="truck_size" value={v.truck_size} onChange={set("truck_size")} className={input}>
+                  <option value="">{v.truck === "ours" ? "26' box truck (usual)" : "Not sure"}</option>
+                  {TRUCK_SIZES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className={label}>
               Movers
               <select name="movers" value={v.movers} onChange={set("movers")} className={input}>

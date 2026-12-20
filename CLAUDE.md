@@ -56,6 +56,7 @@ All numbers live in **☰ → Prices** (`settings` table; crew can read these, t
 3. What is the truck charge when ZMC provides the truck, compared with when the customer provides it?
 4. What is the per-mile charge between pickup and drop-off?
 5. Brandon's proposal: one combined mileage fee for shop → pickup → drop-off → back to shop. Confirm the rate.
+6. Truck size (Dec 2026): jobs and quotes can say "Pickup truck", "Cargo van", "20' box truck"... Prices still assume our 26' box truck. Should a job with our pickup truck or van cost less?
 
 ---
 
@@ -90,7 +91,10 @@ The live v1 is at https://claude.ai/artifact/Q2dFwB5tcKQMYAj3x2nHGJ. Ask Brandon
 - **Customers:** built from jobs and invoices, showing phone, number of jobs, total spent and where they heard about ZMC.
 - **Reports:** invoiced this month, paid versus waiting, average job, quote win rate, a 6-month bar chart, and lead sources.
 - **Photos** on quotes ("Photos from the customer") and jobs. Booking a quote copies its photos to the job.
-- Job types: Full move, Partial move, Garage only, Same property, Storage unit, Pod load/unload, Office move, Labor only.
+- Job types: Full move, Partial move, Garage only, Same property, Load only, Unload only, Item pickup / delivery (one big item, e.g. a Costco massage chair or a store delivery), Storage unit, Pod load/unload, Office move, Labor only.
+- **Truck:** ZMC provides the truck (`ours`), Customer provides the truck (`theirs`), or **No truck** (`none`, priced like labor only; Same property switches to it, but it can be changed, e.g. a farm). Optional **truck size** (`truck_size`): 26'/20'/15'/10' box truck, cargo van, pickup truck, pickup + trailer, trailer. Information only for now.
+- **Stops in between** (`stops` on jobs and quotes, Dec 2026): pickup → any number of stops (each a pickup or a drop-off, with its own property details) → final drop-off. The customer's PDF lists the in-between stops on one line by city to stay one page.
+- **Property types per address:** House, Condo, Townhouse, Apartment, Mobile home, Duplex, Storage unit, Office / business, Assisted living. Each shows only the boxes that fit (storage: unit #, size, how full, access; office: suite, floor, elevator, loading dock, desks; assisted living: room #, room size, floor, elevator; apartment/condo: apt #, floor, elevator). **Gated = Yes** opens a **Gate code** box; the code shows to the crew on the job, never on customer documents.
 - Job statuses: Booked, Confirmed, Done, Canceled.
 
 ### Crew side

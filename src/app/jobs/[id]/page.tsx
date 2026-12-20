@@ -32,7 +32,7 @@ import { ReminderLink } from "@/components/ReminderLink";
 import { CantMakeIt } from "@/components/CantMakeIt";
 import { COVER_COLUMNS, type CoverRequest } from "@/lib/availability";
 import { fmtDay } from "@/lib/dates";
-import { JOB_COLUMNS, STATUS, TRUCK_LABEL, conflicts, isLive, jobCrew, needsTruck, openSpots, telUrl, timeSpan, type Job } from "@/lib/jobs";
+import { JOB_COLUMNS, STATUS, conflicts, truckLine, isLive, jobCrew, needsTruck, openSpots, telUrl, timeSpan, type Job } from "@/lib/jobs";
 
 export default function JobPage({ params, searchParams }: PageProps<"/jobs/[id]">) {
   return (
@@ -232,7 +232,7 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
 
         <dl className="divide-y divide-line rounded-2xl border border-line bg-card px-4">
           {row("Job", job.job_type)}
-          {row("Truck", TRUCK_LABEL[job.truck] ?? TRUCK_LABEL.ours)}
+          {row("Truck", truckLine(job.truck, job.truck_size))}
           {row(
             "Customer",
             job.customer_phone ? (

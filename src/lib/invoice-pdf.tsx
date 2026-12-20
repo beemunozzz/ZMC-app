@@ -1,6 +1,7 @@
 // The customer's invoice as a real one-page PDF (server only). Same design as the estimate PDF.
 // Built from the customer-safe snapshot, so it can never show our costs.
 import { customerRoute, pdfRoute } from "./customer-route";
+import { ourTruckName } from "./jobs";
 import { Document, Image, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { payLines, type InvoiceRow } from "./customer-invoice";
 import { fmtDayLong, fmtTime } from "./dates";
@@ -27,7 +28,7 @@ function InvoiceDoc({ r }: { r: InvoiceRow }) {
   const paid = !!r.paid_at;
   const flat = v.pricing === "flat";
   const ours = v.truck === "ours";
-  const crew = `${v.movers} movers${ours ? " + our 26' box truck" : ""}`;
+  const crew = `${v.movers} movers${ours ? ` + ${ourTruckName(v.truck_size)}` : ""}`;
   const verified = r.hours_verified_at ? tsDate(r.hours_verified_at) : "";
   const signDate = r.signed_at || r.hours_verified_at;
   const route = customerRoute(v, "—");

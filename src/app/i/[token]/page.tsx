@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { customerRoute } from "@/lib/customer-route";
+import { ourTruckName } from "@/lib/jobs";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -51,7 +52,7 @@ async function CustomerInvoice({ params }: { params: Promise<{ token: string }> 
   const paid = !!row.paid_at;
   const flat = v.pricing === "flat";
   const ourTruck = v.truck === "ours";
-  const crewLine = `${v.movers} movers${ourTruck ? " + our 26' box truck" : ""}`;
+  const crewLine = `${v.movers} movers${ourTruck ? ` + ${ourTruckName(v.truck_size)}` : ""}`;
   const verified = row.hours_verified_at ? tsDate(row.hours_verified_at) : "";
   const asPrices = { cashapp: v.pay.cashapp, venmo: v.pay.venmo } as Prices;
   const appLinks = paid

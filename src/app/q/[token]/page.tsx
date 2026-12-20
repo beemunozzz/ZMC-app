@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { customerRoute } from "@/lib/customer-route";
+import { ourTruckName } from "@/lib/jobs";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -78,7 +79,7 @@ async function CustomerQuote({
   const closed = !accepted && (row.status === "declined" || row.status === "lost");
   const flat = v.pricing === "flat" && v.flat_price != null;
   const ourTruck = v.truck === "ours";
-  const crewLine = `${v.movers} movers${ourTruck ? " + our 26' box truck" : ""}`;
+  const crewLine = `${v.movers} movers${ourTruck ? ` + ${ourTruckName(v.truck_size)}` : ""}`;
   const signedDate = row.accepted_at
     ? new Date(row.accepted_at).toLocaleDateString("en-US", {
         timeZone: "America/Los_Angeles",

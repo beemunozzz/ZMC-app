@@ -1,6 +1,7 @@
 // The customer's estimate as a real one-page PDF (server only). Same design as the approved estimate.
 // Built from the customer-safe snapshot (CustomerView), so it can never show our costs.
 import { customerRoute, pdfRoute } from "./customer-route";
+import { ourTruckName } from "./jobs";
 import path from "node:path";
 import { Circle, Document, Font, Image, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { CustomerView } from "./customer-quote";
@@ -81,7 +82,7 @@ export type SignedInfo = { name: string | null; signature: string | null; date: 
 function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
   const flat = v.pricing === "flat" && v.flat_price != null;
   const ours = v.truck === "ours";
-  const crew = `${v.movers} movers${ours ? " + our 26' box truck" : ""}`;
+  const crew = `${v.movers} movers${ours ? ` + ${ourTruckName(v.truck_size)}` : ""}`;
   const route = customerRoute(v, "To be confirmed");
   return (
     <Document title={`Zachery's Moving Co. estimate ${v.number}`} author="Zachery's Moving Co.">

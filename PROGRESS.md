@@ -2,6 +2,8 @@
 
 ## Done
 
+- **Job details, Dec 20 (setup steps 32–34).** Property types: Storage unit, Office / business, Assisted living, each with its own boxes; apartments and condos get Apt #, floor and elevator; Gated = Yes opens a Gate code box (crew only). **Stops in between** on jobs and quotes (+ Add a stop, pick up or drop off, move up/down), shown on the job page, the crew's Today card, schedule cards ("+1 stop"), the customer's estimate and invoice, and counted in "Fill in from Zach's address". New job types: Load only, Unload only, Item pickup / delivery. Truck: ZMC / Customer / **No truck** (Same property picks it), plus an optional truck size. The "3rd mover" tip now covers any stairs (upper floor without an elevator, upstairs storage). Open question for Zach: price for a pickup truck or van instead of the 26' box truck.
+
 - **Clean start (Nov 30).** At Brandon's request, all practice jobs, quotes and invoices were deleted (32 / 10 / 8). Crew, pay, My info, schedules, prices and settings kept. The schedule, Quotes, Customers and Reports are empty, ready for Zach's real jobs.
 
 - **One copy of crew info (Nov 30, setup step 31).** Zach's Employee page and the crew's My info kept separate copies of the home address and emergency contact, so they didn't match (Demetri, Jaime). Both now read and save the same copy (`crew_profile`). Blanks were filled from Zach's copy; nothing the crew typed was overwritten. The old copy in `crew_pay` is left in place, unused. Zach's form also got the Google address suggestions and a Relationship box.

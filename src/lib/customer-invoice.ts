@@ -24,6 +24,7 @@ export type InvoiceCustomerView = {
   stops?: CustomerStop[];
   movers: number;
   truck: import("./jobs").Truck;
+  truck_size?: string;
   pricing: "hourly" | "flat";
   hours: number;
   /** Hourly breakdown. When an old invoice doesn't match today's math, only the amounts are shown. */
@@ -56,6 +57,7 @@ type JobBits = {
   dropoff_address: string;
   dropoff_house: House | null;
   stops?: Stop[] | null;
+  truck_size?: string | null;
   drive_min: number | null;
   drive_back_min: number | null;
   flat_price: number | null;
@@ -63,7 +65,7 @@ type JobBits = {
   truck_rate: number | null;
 };
 
-const JOB_BITS = "job_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, drive_min, drive_back_min, flat_price, rate_override, truck_rate";
+const JOB_BITS = "job_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, truck_size, drive_min, drive_back_min, flat_price, rate_override, truck_rate";
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02;
 
 export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): InvoiceCustomerView {
@@ -102,6 +104,7 @@ export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): Invoice
     stops: customerStops(job.stops),
     movers: inv.movers,
     truck: inv.truck,
+    truck_size: job.truck_size ?? "",
     pricing: flat ? "flat" : "hourly",
     hours: Number(inv.hours),
     detail,

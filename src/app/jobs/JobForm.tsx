@@ -6,7 +6,7 @@ import { ROLE_LABEL, type Role } from "@/lib/crew-types";
 import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
-import { JOB_TYPES, STATUS, TRUCKS, TRUCK_LABEL, type Job, type Truck, hasStairs } from "@/lib/jobs";
+import { JOB_TYPES, STATUS, TRUCKS, TRUCK_LABEL, TRUCK_SIZES, type Job, type Truck, hasStairs } from "@/lib/jobs";
 import { REFER_ITEMS } from "@/lib/pricing";
 import { AVAIL_STYLE, availabilityFor, type JobSlot, type TimeOff } from "@/lib/availability";
 import type { Week } from "@/lib/regular";
@@ -130,6 +130,17 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
                 ))}
               </select>
             </label>
+            {truck !== "none" && (
+              <label className={label}>
+                Truck size
+                <select name="truck_size" defaultValue={job?.truck_size ?? ""} className={input}>
+                  <option value="">{truck === "ours" ? "26' box truck (usual)" : "Not sure"}</option>
+                  {TRUCK_SIZES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className={label}>
               Status
               <select name="status" defaultValue={job?.status ?? "booked"} className={input}>

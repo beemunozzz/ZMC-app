@@ -22,6 +22,8 @@ export type CustomerView = {
   stops?: CustomerStop[];
   movers: number;
   truck: import("./jobs").Truck;
+  /** Blank = our usual 26' box truck. */
+  truck_size?: string;
   pricing: "hourly" | "flat";
   hourly_rate: number;
   hours: number;
@@ -69,6 +71,7 @@ export function buildCustomerView(q: Quote, s: Prices, today: string): CustomerV
     stops: customerStops(q.stops),
     movers: p.movers,
     truck: q.truck,
+    truck_size: q.truck_size ?? "",
     pricing: flat ? "flat" : "hourly",
     hourly_rate: p.hourlyRate,
     hours: p.hours,
