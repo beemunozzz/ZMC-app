@@ -1,6 +1,6 @@
 // The customer's invoice as a real one-page PDF (server only). Same design as the estimate PDF.
 // Built from the customer-safe snapshot, so it can never show our costs.
-import { customerRoute } from "./customer-route";
+import { customerRoute, pdfRoute } from "./customer-route";
 import { Document, Image, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { payLines, type InvoiceRow } from "./customer-invoice";
 import { fmtDayLong, fmtTime } from "./dates";
@@ -82,9 +82,9 @@ function InvoiceDoc({ r }: { r: InvoiceRow }) {
         <View style={[s.row, { marginBottom: 7 }]}>
           <View style={[s.card, { marginRight: 10 }]}>
             <Text style={s.label}>Where</Text>
-            {route.map((st, i) => {
-              const last = i === route.length - 1;
-              const brief = route.length > 3 && i > 0 && !last; // keep the PDF to one page
+            {pdfRoute(route).map((st, i, list) => {
+              const last = i === list.length - 1;
+              const brief = route.length > 2; // with stops in between, the house lines are left out to keep one page
               return (
                 <View key={i} style={s.row}>
                   <View style={{ width: 14, alignItems: "center" }}>
@@ -93,7 +93,7 @@ function InvoiceDoc({ r }: { r: InvoiceRow }) {
                   </View>
                   <View style={{ flex: 1, marginLeft: 6, paddingBottom: last ? 0 : 4 }}>
                     <Text style={[s.label, { marginBottom: 0 }]}>{st.tag}</Text>
-                    <Text style={{ fontWeight: 600, fontSize: brief ? 9 : 10.5 }}>{st.address}</Text>
+                    <Text style={{ fontWeight: 600, fontSize: st.summary ? 8.5 : 10.5 }}>{st.address}</Text>
                     {st.house && !brief ? <Text style={[s.muted, { fontSize: 8 }]}>{oneLine(st.house)}</Text> : null}
                   </View>
                 </View>

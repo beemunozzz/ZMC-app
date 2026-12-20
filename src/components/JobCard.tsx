@@ -44,8 +44,8 @@ export function JobCard({
       {/* Row 2: status and who brings the truck, always in the same spots */}
       <div className="mt-1 flex flex-wrap items-center gap-1">
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.cls}`}>{st.label}</span>
-        {job.truck === "theirs" ? (
-          <span className="rounded-full bg-bg px-2 py-0.5 text-[11px] font-semibold text-muted">Their truck</span>
+        {job.truck !== "ours" ? (
+          <span className="rounded-full bg-bg px-2 py-0.5 text-[11px] font-semibold text-muted">{job.truck === "none" ? "No truck" : "Their truck"}</span>
         ) : (
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${reserve ? "bg-warn/15 text-warn" : "bg-primary/10 text-primary"}`}

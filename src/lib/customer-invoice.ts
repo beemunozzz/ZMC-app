@@ -23,7 +23,7 @@ export type InvoiceCustomerView = {
   /** Stops in between (older invoices don't have this). */
   stops?: CustomerStop[];
   movers: number;
-  truck: "ours" | "theirs";
+  truck: import("./jobs").Truck;
   pricing: "hourly" | "flat";
   hours: number;
   /** Hourly breakdown. When an old invoice doesn't match today's math, only the amounts are shown. */

@@ -81,7 +81,7 @@ export type QuoteInputs = {
   miles_out: number | string | null;
   miles_between: number | string | null;
   miles_back: number | string | null;
-  truck: "ours" | "theirs";
+  truck: import("./jobs").Truck;
   /** Drive time, shop -> first pickup (minutes). */
   drive_out_min?: number | string | null;
   /** Drive time, last drop-off -> shop (minutes). */
@@ -112,7 +112,7 @@ export function travelHoursPerMover(travelHours: number, s: Prices) {
 export function priceQuote(q: QuoteInputs, s: Prices, extraHours = 0) {
   const movers = Math.max(s.min_movers, Math.round(num(q.movers)) || s.min_movers);
   const hours = Math.max(s.min_hours, num(q.est_hours) + extraHours);
-  const allIn = q.truck !== "theirs";
+  const allIn = q.truck === "ours"; // "theirs" and "none" are labor only
   const far = allIn && num(q.miles_out) >= s.far_miles;
 
   // The hourly rate for the whole crew.

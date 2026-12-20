@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fmtDay, fmtDayLong } from "@/lib/dates";
-import { jobCrew, telUrl, timeSpan, type Job } from "@/lib/jobs";
+import { TRUCK_LABEL, jobCrew, telUrl, timeSpan, type Job } from "@/lib/jobs";
 import type { JobWx } from "@/lib/weather-kinds";
 import { Avatars } from "./Avatars";
 import { CantMakeIt } from "./CantMakeIt";
@@ -95,7 +95,7 @@ export function NextJob({
         <dl className="grid gap-2 text-sm">
           <div className="flex gap-2">
             <dt className="w-24 shrink-0 text-muted">Truck</dt>
-            <dd className="text-ink">{job.truck === "theirs" ? "Customer has their own" : "We bring ours"}</dd>
+            <dd className="text-ink">{TRUCK_LABEL[job.truck] ?? TRUCK_LABEL.ours}</dd>
           </div>
           {job.heavy_items && (
             <div className="flex gap-2">

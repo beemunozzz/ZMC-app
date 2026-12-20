@@ -1,6 +1,6 @@
 // The "Where" list on the customer's estimate and invoice (web page and PDF): pickup, stops in between, drop-off.
 // Customer-safe: only addresses and the one-line property description (never gate codes or our notes).
-import { houseLine, type House, type Stop } from "./jobs";
+import { cityOf, houseLine, type House, type Stop } from "./jobs";
 
 export type CustomerStop = { kind: "pickup" | "dropoff"; address: string; house: string };
 
@@ -15,4 +15,20 @@ export function customerRoute(v: { pickup_address: string; pickup_house: string;
   mid.forEach((s, i) => list.push({ tag: `STOP ${i + 2} · ${s.kind === "pickup" ? "PICKUP" : "DROP-OFF"}`, address: s.address, house: s.house, fill: s.kind === "pickup" }));
   if (v.dropoff_address) list.push({ tag: mid.length ? "FINAL DROP-OFF" : "DROP-OFF", address: v.dropoff_address, house: v.dropoff_house, fill: false });
   return list;
+}
+
+/** For the one-page PDF: pickup and final drop-off in full, the stops in between on one line by city. */
+export function pdfRoute(route: ReturnType<typeof customerRoute>) {
+  if (route.length <= 2) return route.map((r) => ({ ...r, summary: false }));
+  const mid = route.slice(1, -1);
+  const city = (s: { address: string }) => cityOf(s.address) || s.address;
+  const line =
+    mid.length <= 2
+      ? mid.map((s) => `${city(s)} (${s.tag.includes("PICKUP") ? "pickup" : "drop-off"})`).join(", then ")
+      : [...new Set(mid.map(city))].slice(0, 4).join(", ");
+  return [
+    { ...route[0], summary: false },
+    { tag: `${mid.length} STOP${mid.length === 1 ? "" : "S"} IN BETWEEN`, address: line, house: "", fill: false, summary: true },
+    { ...route[route.length - 1], summary: false },
+  ];
 }

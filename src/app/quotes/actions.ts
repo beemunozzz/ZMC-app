@@ -4,7 +4,7 @@ import { readHouse, readStops } from "@/lib/address-form";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { isISODate } from "@/lib/dates";
-import { JOB_TYPES } from "@/lib/jobs";
+import { JOB_TYPES, parseTruck } from "@/lib/jobs";
 import { flatRate, parseDrive, priceQuote, suggestedNte } from "@/lib/pricing";
 import type { QuoteStatus } from "@/lib/quotes";
 import { getOwnerCosts, getPrices } from "@/lib/settings";
@@ -30,7 +30,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
   const customer_name = text(form, "customer_name", 120);
   const move_date = text(form, "move_date", 10) || null;
   const job_type = text(form, "job_type", 40);
-  const truck = text(form, "truck", 10) === "theirs" ? "theirs" : "ours";
+  const truck = parseTruck(text(form, "truck", 10)) ?? "ours";
   let status = text(form, "status", 12) as QuoteStatus;
   const movers = Math.round(Number(text(form, "movers", 3) || 2));
   const est_hours = numOrNull(form, "est_hours");

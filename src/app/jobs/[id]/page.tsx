@@ -32,7 +32,7 @@ import { ReminderLink } from "@/components/ReminderLink";
 import { CantMakeIt } from "@/components/CantMakeIt";
 import { COVER_COLUMNS, type CoverRequest } from "@/lib/availability";
 import { fmtDay } from "@/lib/dates";
-import { JOB_COLUMNS, STATUS, conflicts, isLive, jobCrew, needsTruck, openSpots, telUrl, timeSpan, type Job } from "@/lib/jobs";
+import { JOB_COLUMNS, STATUS, TRUCK_LABEL, conflicts, isLive, jobCrew, needsTruck, openSpots, telUrl, timeSpan, type Job } from "@/lib/jobs";
 
 export default function JobPage({ params, searchParams }: PageProps<"/jobs/[id]">) {
   return (
@@ -179,8 +179,8 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
             ) : (
               <span className="text-sm font-semibold text-bad">No crew yet</span>
             )}
-            {job.truck === "theirs" ? (
-              <span className="shrink-0 rounded-full bg-bg px-3 py-1 text-sm font-semibold text-muted">Customer&apos;s truck</span>
+            {job.truck !== "ours" ? (
+              <span className="shrink-0 rounded-full bg-bg px-3 py-1 text-sm font-semibold text-muted">{job.truck === "none" ? "No truck" : "Customer’s truck"}</span>
             ) : (
               <span
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${
@@ -193,7 +193,7 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
           </div>
         </section>
 
-        {job.truck !== "theirs" && isLive(job) && (isOwner || isLead || !job.truck_reserved_at) && (
+        {job.truck === "ours" && isLive(job) && (isOwner || isLead || !job.truck_reserved_at) && (
           <TruckReserved jobId={job.id} reservedAt={job.truck_reserved_at ?? null} canEdit={isOwner || isLead} />
         )}
 
@@ -232,7 +232,7 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
 
         <dl className="divide-y divide-line rounded-2xl border border-line bg-card px-4">
           {row("Job", job.job_type)}
-          {row("Truck", job.truck === "theirs" ? "Customer has their own" : "We bring ours")}
+          {row("Truck", TRUCK_LABEL[job.truck] ?? TRUCK_LABEL.ours)}
           {row(
             "Customer",
             job.customer_phone ? (

@@ -324,7 +324,7 @@ async function CustomerQuote({
                     {v.min_hours}-hour minimum. Time is billed in 15-minute
                     steps.
                   </li>
-                  <li>The drive between your two addresses is on the clock.</li>
+                  <li>The drive between your addresses is on the clock.</li>
                   <li>
                     After {v.overtime_after} hours, each extra hour is{" "}
                     {money(v.ot_rate)} (crew overtime).

@@ -7,7 +7,7 @@ import { requireMember } from "@/lib/crew";
 import { notify } from "@/lib/push";
 import { fmtDay, fmtTime } from "@/lib/dates";
 import { isISODate } from "@/lib/dates";
-import { JOB_TYPES, type JobStatus, type Truck } from "@/lib/jobs";
+import { JOB_TYPES, parseTruck, type JobStatus, type Truck } from "@/lib/jobs";
 
 export type JobFormState = { error?: string };
 
@@ -51,7 +51,7 @@ export async function saveJob(_: JobFormState, form: FormData): Promise<JobFormS
   if (est_hours != null && (!Number.isFinite(est_hours) || est_hours < 0 || est_hours > 24))
     return { error: "Estimated hours should be a number between 0 and 24." };
   if (!JOB_TYPES.includes(job_type)) return { error: "Pick a type of job." };
-  if (truck !== "ours" && truck !== "theirs") return { error: "Pick who brings the truck." };
+  if (!parseTruck(truck)) return { error: "Pick who brings the truck." };
   if (!STATUSES.includes(status)) return { error: "Pick a status." };
   if (!Number.isInteger(movers_needed) || movers_needed < 1 || movers_needed > 12)
     return { error: "Movers needed should be between 1 and 12." };

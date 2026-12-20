@@ -26,7 +26,7 @@ const atTime = (j: JobForText) => (j.start_time ? ` at ${fmtTime(j.start_time)}`
 export function bookingText(j: JobForText, s: TextSettings) {
   return (
     `Hi ${firstName(j.customer_name)}, you're booked with Zachery's Moving Co. for ${fmtDayLong(j.job_date)}${atTime(j)}. ` +
-    `We'll send ${crewSize(j)} movers${j.truck === "theirs" ? "" : " with our truck"}.${nteLine(j)} ` +
+    `We'll send ${crewSize(j)} movers${j.truck === "ours" ? " with our truck" : ""}.${nteLine(j)} ` +
     `We'll text you the day before. ${questions(s)}${expectLine(s)}`
   );
 }

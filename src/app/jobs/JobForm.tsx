@@ -6,7 +6,7 @@ import { ROLE_LABEL, type Role } from "@/lib/crew-types";
 import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
-import { JOB_TYPES, STATUS, type Job, hasStairs } from "@/lib/jobs";
+import { JOB_TYPES, STATUS, TRUCKS, TRUCK_LABEL, type Job, type Truck, hasStairs } from "@/lib/jobs";
 import { REFER_ITEMS } from "@/lib/pricing";
 import { AVAIL_STYLE, availabilityFor, type JobSlot, type TimeOff } from "@/lib/availability";
 import type { Week } from "@/lib/regular";
@@ -35,6 +35,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
   const [lead, setLead] = useState(job?.lead_id ?? "");
   const [picked, setPicked] = useState<string[]>(job?.crew_ids ?? []);
   const [movers, setMovers] = useState(job?.movers_needed ?? 2);
+  const [truck, setTruck] = useState<Truck>(job?.truck ?? "ours");
   const [stairs, setStairs] = useState<Record<string, boolean>>(() => {
     const s: Record<string, boolean> = { p: hasStairs(job?.pickup_house), d: hasStairs(job?.dropoff_house) };
     (job?.stops ?? []).forEach((x, i) => (s[`s${i}`] = hasStairs(x.house)));
@@ -113,7 +114,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={label}>
               Type of job
-              <select name="job_type" defaultValue={job?.job_type ?? "Full move"} className={input}>
+              <select name="job_type" defaultValue={job?.job_type ?? "Full move"} onChange={(e) => e.target.value === "Same property" && setTruck("none")} className={input}>
                 {JOB_TYPES.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -121,9 +122,12 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
             </label>
             <label className={label}>
               Truck
-              <select name="truck" defaultValue={job?.truck ?? "ours"} className={input}>
-                <option value="ours">We bring ours</option>
-                <option value="theirs">Customer has their own</option>
+              <select name="truck" value={truck} onChange={(e) => setTruck(e.target.value as Truck)} className={input}>
+                {TRUCKS.map((k) => (
+                  <option key={k} value={k}>
+                    {TRUCK_LABEL[k]}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={label}>

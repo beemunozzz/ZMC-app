@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { TRUCKS, TRUCK_LABEL } from "@/lib/jobs";
 import Link from "next/link";
 import { SignaturePad } from "@/components/SignaturePad";
 import { PAY_METHODS, type PayMethod } from "@/lib/invoices";
@@ -21,7 +22,7 @@ export type InvoiceStart = {
   /** Where the hours came from. */
   hoursFrom: "clock" | "estimate";
   movers: string;
-  truck: "ours" | "theirs";
+  truck: import("@/lib/jobs").Truck;
   miles_out: string;
   miles_between: string;
   miles_back: string;
@@ -110,8 +111,11 @@ export function InvoiceForm({ start, prices, enabledMethods }: { start: InvoiceS
         <label className={label}>
           Truck
           <select name="truck" value={v.truck} onChange={set("truck")} className={input}>
-            <option value="ours">We provide the truck</option>
-            <option value="theirs">Customer provides the truck</option>
+            {TRUCKS.map((k) => (
+                  <option key={k} value={k}>
+                    {TRUCK_LABEL[k]}
+                  </option>
+                ))}
           </select>
         </label>
         <div className="grid grid-cols-3 items-end gap-3">

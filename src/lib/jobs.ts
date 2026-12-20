@@ -2,7 +2,12 @@
 import { fmtMinutes, fmtTime, minutes } from "./dates";
 
 export type JobStatus = "booked" | "confirmed" | "done" | "canceled";
-export type Truck = "ours" | "theirs";
+export type Truck = "ours" | "theirs" | "none";
+
+/** Who brings the truck. "No truck": e.g. moving things around the same property (priced like labor only). */
+export const TRUCK_LABEL: Record<Truck, string> = { ours: "ZMC provides the truck", theirs: "Customer provides the truck", none: "No truck" };
+export const TRUCKS = Object.keys(TRUCK_LABEL) as Truck[];
+export const parseTruck = (v: string): Truck | null => (TRUCKS.includes(v as Truck) ? (v as Truck) : null);
 
 export type House = {
   type?: string;
@@ -93,6 +98,8 @@ export const JOB_TYPES = [
   "Partial move",
   "Garage only",
   "Same property",
+  "Load only",
+  "Unload only",
   "Storage unit",
   "Pod load/unload",
   "Office move",
@@ -229,7 +236,7 @@ export const jobCrew = (j: Pick<Job, "lead_id" | "crew_ids">) =>
 export const isLive = (j: Pick<Job, "status">) => j.status !== "canceled" && j.status !== "done";
 
 /** We bring our truck on this upcoming job, and the rental isn't booked yet. */
-export const needsTruck = (j: Pick<Job, "status" | "truck" | "truck_reserved_at">) => isLive(j) && j.truck !== "theirs" && !j.truck_reserved_at;
+export const needsTruck = (j: Pick<Job, "status" | "truck" | "truck_reserved_at">) => isLive(j) && j.truck === "ours" && !j.truck_reserved_at;
 
 /** How many more people the job needs (0 if fully staffed). */
 export const openSpots = (j: Job) => Math.max(0, (j.movers_needed || 2) - jobCrew(j).length);

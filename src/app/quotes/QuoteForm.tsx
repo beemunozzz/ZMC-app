@@ -5,7 +5,7 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
-import { JOB_TYPES, hasStairs } from "@/lib/jobs";
+import { JOB_TYPES, TRUCKS, TRUCK_LABEL, hasStairs, type Truck } from "@/lib/jobs";
 import { REFER_ITEMS, roundTo5, flatRate, fmtDuration, money, parseDrive, priceQuote, suggestedNte, type Prices } from "@/lib/pricing";
 import { truckCost, type OwnerCosts } from "@/lib/truck-cost";
 import { hourChoices, hoursLabel, moverChoices } from "@/lib/choices";
@@ -47,7 +47,7 @@ export function QuoteForm({
     customer_name: quote?.customer_name ?? "",
     move_date: quote?.move_date ?? "",
     start_time: quote?.start_time?.slice(0, 5) ?? "08:00",
-    truck: quote?.truck ?? ("ours" as "ours" | "theirs"),
+    truck: quote?.truck ?? ("ours" as Truck),
     movers: str(quote?.movers ?? prices.min_movers),
     est_hours: quote?.est_hours != null ? String(Number(quote.est_hours)) : "",
     miles_out: str(quote?.miles_out),
@@ -253,7 +253,7 @@ export function QuoteForm({
             </label>
             <label className={`${label} col-span-2 sm:col-span-1`}>
               Type of job
-              <select name="job_type" defaultValue={quote?.job_type ?? "Full move"} className={input}>
+              <select name="job_type" defaultValue={quote?.job_type ?? "Full move"} onChange={(e) => e.target.value === "Same property" && setV((o) => ({ ...o, truck: "none" }))} className={input}>
                 {JOB_TYPES.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -316,8 +316,11 @@ export function QuoteForm({
             <label className={`${label} col-span-2 sm:col-span-1`}>
               Truck
               <select name="truck" value={v.truck} onChange={set("truck")} className={input}>
-                <option value="ours">We bring ours</option>
-                <option value="theirs">Customer has their own</option>
+                {TRUCKS.map((k) => (
+                  <option key={k} value={k}>
+                    {TRUCK_LABEL[k]}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={label}>

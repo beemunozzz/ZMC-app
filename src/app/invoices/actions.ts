@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseTruck } from "@/lib/jobs";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { saveInvoiceView } from "@/lib/customer-invoice";
@@ -33,7 +34,7 @@ export async function createInvoice(_: InvoiceFormState, form: FormData): Promis
 
   const hours = num(form, "hours");
   const movers = Math.round(Number(text(form, "movers", 3)));
-  const truck = text(form, "truck", 10) === "theirs" ? "theirs" : "ours";
+  const truck = parseTruck(text(form, "truck", 10)) ?? "ours";
   const miles_out = num(form, "miles_out");
   const miles_between = num(form, "miles_between");
   const miles_back = num(form, "miles_back");

@@ -21,7 +21,7 @@ export type CustomerView = {
   /** Stops in between (older estimates don't have this). */
   stops?: CustomerStop[];
   movers: number;
-  truck: "ours" | "theirs";
+  truck: import("./jobs").Truck;
   pricing: "hourly" | "flat";
   hourly_rate: number;
   hours: number;

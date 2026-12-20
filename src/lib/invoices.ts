@@ -22,7 +22,7 @@ export type Invoice = {
   customer_phone: string;
   hours: number;
   movers: number;
-  truck: "ours" | "theirs";
+  truck: import("./jobs").Truck;
   miles_out: number | null;
   miles_between: number | null;
   miles_back: number | null;
