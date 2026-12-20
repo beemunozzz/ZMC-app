@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { customerRoute } from "@/lib/customer-route";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -58,6 +60,7 @@ async function CustomerInvoice({ params }: { params: Promise<{ token: string }> 
         .map((m) => ({ m, href: payLink(m, v.total, asPrices, `ZMC move ${v.number}`) }))
         .filter((x): x is { m: "venmo" | "cashapp"; href: string } => !!x.href);
 
+  const route = customerRoute(v, "—");
   return (
     <div className="qwrap">
       <div className="no-print mx-auto mb-3 flex max-w-[8.5in] items-center justify-between gap-3 px-1">
@@ -120,27 +123,19 @@ async function CustomerInvoice({ params }: { params: Promise<{ token: string }> 
           <div className="card">
             <div className="label">Where</div>
             <div className="route">
-              <div>
-                <div className="dot fill" />
-                {v.dropoff_address && <div className="rail" />}
-              </div>
-              <div className="stop">
-                <div className="tag">PICKUP</div>
-                <div className="addr">{v.pickup_address || "—"}</div>
-                {v.pickup_house && <div className="muted text-[12px]">{v.pickup_house}</div>}
-              </div>
-              {v.dropoff_address && (
-                <>
+              {route.map((st, i) => (
+                <Fragment key={i}>
                   <div>
-                    <div className="dot" />
+                    <div className={`dot${st.fill ? " fill" : ""}`} />
+                    {i < route.length - 1 && <div className="rail" />}
                   </div>
-                  <div className="stop" style={{ paddingBottom: 0 }}>
-                    <div className="tag">DROP-OFF</div>
-                    <div className="addr">{v.dropoff_address}</div>
-                    {v.dropoff_house && <div className="muted text-[12px]">{v.dropoff_house}</div>}
+                  <div className="stop" style={i === route.length - 1 ? { paddingBottom: 0 } : undefined}>
+                    <div className="tag">{st.tag}</div>
+                    <div className="addr">{st.address}</div>
+                    {st.house && <div className="muted text-[12px]">{st.house}</div>}
                   </div>
-                </>
-              )}
+                </Fragment>
+              ))}
             </div>
           </div>
           <div className="card">

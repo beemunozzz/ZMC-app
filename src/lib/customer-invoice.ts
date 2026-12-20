@@ -3,7 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { niceName } from "./customer-quote";
 import type { Invoice, PayMethod } from "./invoices";
-import { houseLine, type House } from "./jobs";
+import { houseLine, type House, type Stop } from "./jobs";
+import { customerStops, type CustomerStop } from "./customer-route";
 import { priceInvoice, type Prices } from "./pricing";
 import { getPrices } from "./settings";
 
@@ -19,6 +20,8 @@ export type InvoiceCustomerView = {
   pickup_house: string;
   dropoff_address: string;
   dropoff_house: string;
+  /** Stops in between (older invoices don't have this). */
+  stops?: CustomerStop[];
   movers: number;
   truck: "ours" | "theirs";
   pricing: "hourly" | "flat";
@@ -52,6 +55,7 @@ type JobBits = {
   pickup_house: House | null;
   dropoff_address: string;
   dropoff_house: House | null;
+  stops?: Stop[] | null;
   drive_min: number | null;
   drive_back_min: number | null;
   flat_price: number | null;
@@ -59,7 +63,7 @@ type JobBits = {
   truck_rate: number | null;
 };
 
-const JOB_BITS = "job_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, drive_min, drive_back_min, flat_price, rate_override, truck_rate";
+const JOB_BITS = "job_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, drive_min, drive_back_min, flat_price, rate_override, truck_rate";
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02;
 
 export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): InvoiceCustomerView {
@@ -95,6 +99,7 @@ export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): Invoice
     pickup_house: houseLine(job.pickup_house),
     dropoff_address: job.dropoff_address,
     dropoff_house: houseLine(job.dropoff_house),
+    stops: customerStops(job.stops),
     movers: inv.movers,
     truck: inv.truck,
     pricing: flat ? "flat" : "hourly",

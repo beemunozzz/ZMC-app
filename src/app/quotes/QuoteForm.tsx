@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
+import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
 import { JOB_TYPES, hasStairs } from "@/lib/jobs";
@@ -85,9 +86,10 @@ export function QuoteForm({
     const f = formRef.current ? new FormData(formRef.current) : null;
     const pickup = String(f?.get("pickup_address") ?? "");
     const dropoff = String(f?.get("dropoff_address") ?? "");
+    const via = Array.from({ length: Number(f?.get("stop_count") ?? 0) }, (_, i) => String(f?.get(`stop${i}_address`) ?? ""));
     startEstimate(async () => {
       setEstMsg({});
-      const r = await estimateTrip(pickup, dropoff, v.move_date, v.start_time, Number(v.est_hours) || 0);
+      const r = await estimateTrip(pickup, dropoff, v.move_date, v.start_time, Number(v.est_hours) || 0, via);
       if (r.error) return setEstMsg({ error: r.error });
       setV((o) => ({
         ...o,
@@ -113,7 +115,12 @@ export function QuoteForm({
     fuel: tc0.fuel ?? "unleaded",
     follow: tc0.follow_miles != null && tc0.type === "oneway" ? String(tc0.follow_miles) : "",
   });
-  const [stairs, setStairs] = useState({ p: hasStairs(quote?.pickup_house), d: hasStairs(quote?.dropoff_house) });
+  const [stairs, setStairs] = useState<Record<string, boolean>>(() => {
+    const s: Record<string, boolean> = { p: hasStairs(quote?.pickup_house), d: hasStairs(quote?.dropoff_house) };
+    (quote?.stops ?? []).forEach((x, i) => (s[`s${i}`] = hasStairs(x.house)));
+    return s;
+  });
+  const [stopCount, setStopCount] = useState(quote?.stops?.length ?? 0);
   const [copied, setCopied] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -169,7 +176,7 @@ export function QuoteForm({
     prices,
   );
   const refer = REFER_ITEMS.test(v.heavy_items);
-  const twoStory = stairs.p || stairs.d;
+  const twoStory = Object.values(stairs).some(Boolean);
   const booked = !!quote?.job_id;
 
   async function copy() {
@@ -261,17 +268,19 @@ export function QuoteForm({
             Pickup address
             <AddressInput name="pickup_address" defaultValue={quote?.pickup_address} placeholder="Street, city" className={input} />
           </label>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at pickup</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Property at pickup</p>
           <HouseFields prefix="pickup" house={quote?.pickup_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, p: x }))} />
         </section>
 
+        <StopsEditor stops={quote?.stops ?? []} onStairs={(k, x) => setStairs((o) => ({ ...o, [k]: x }))} onCount={setStopCount} />
+
         <section className={section}>
-          <h2 className={heading}>Drop-off</h2>
+          <h2 className={heading}>{stopCount ? "Final drop-off" : "Drop-off"}</h2>
           <label className={label}>
-            Drop-off address
+            {stopCount ? "Final drop-off address" : "Drop-off address"}
             <AddressInput name="dropoff_address" defaultValue={quote?.dropoff_address} placeholder="Street, city" className={input} />
           </label>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at drop-off</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Property at drop-off</p>
           <HouseFields prefix="dropoff" house={quote?.dropoff_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, d: x }))} />
         </section>
 

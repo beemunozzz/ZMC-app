@@ -1,6 +1,7 @@
 // The customer's copy of a quote: a frozen snapshot of customer-facing numbers, made when Zach sends the link.
 // It must NEVER include our costs (truck cost, materials, margin, profit). Safe on the server and the phone.
 import { houseLine } from "./jobs";
+import { customerStops, type CustomerStop } from "./customer-route";
 import { priceQuote, REFER_ITEMS, type Prices } from "./pricing";
 import type { Quote } from "./quotes";
 
@@ -17,6 +18,8 @@ export type CustomerView = {
   pickup_house: string;
   dropoff_address: string;
   dropoff_house: string;
+  /** Stops in between (older estimates don't have this). */
+  stops?: CustomerStop[];
   movers: number;
   truck: "ours" | "theirs";
   pricing: "hourly" | "flat";
@@ -63,6 +66,7 @@ export function buildCustomerView(q: Quote, s: Prices, today: string): CustomerV
     pickup_house: houseLine(q.pickup_house),
     dropoff_address: q.dropoff_address,
     dropoff_house: houseLine(q.dropoff_house),
+    stops: customerStops(q.stops),
     movers: p.movers,
     truck: q.truck,
     pricing: flat ? "flat" : "hourly",

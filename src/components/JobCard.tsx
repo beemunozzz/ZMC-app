@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { fmtHours } from "@/lib/dates";
-import { STATUS, cityOf, jobCrew, needsTruck, openSpots, timeSpan, type Job } from "@/lib/jobs";
+import { STATUS, routeCities, jobCrew, needsTruck, openSpots, timeSpan, type Job } from "@/lib/jobs";
 import { WX_EMOJI, WX_WATCH, outlookWet, wxChip, type JobOutlook, type JobWx } from "@/lib/weather-kinds";
 
 export function JobCard({
@@ -27,7 +27,7 @@ export function JobCard({
   const hrs = Number(job.est_hours) || 0;
   const short = openSpots(job);
   const name = (id: string) => names.get(id) ?? "Removed";
-  const route = [cityOf(job.pickup_address), cityOf(job.dropoff_address)].filter(Boolean).join(" → ");
+  const route = routeCities(job);
   const canceled = job.status === "canceled";
   // Only Zach sees the "reserve the truck" reminder on cards; crew just see whose truck it is.
   const reserve = isOwner && needsTruck(job);

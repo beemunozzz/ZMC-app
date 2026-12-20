@@ -1,9 +1,10 @@
 "use server";
 
+import { readHouse, readStops } from "@/lib/address-form";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { isISODate } from "@/lib/dates";
-import { houseFieldsFor, JOB_TYPES, type House } from "@/lib/jobs";
+import { JOB_TYPES } from "@/lib/jobs";
 import { flatRate, parseDrive, priceQuote, suggestedNte } from "@/lib/pricing";
 import type { QuoteStatus } from "@/lib/quotes";
 import { getOwnerCosts, getPrices } from "@/lib/settings";
@@ -20,15 +21,6 @@ function numOrNull(form: FormData, key: string) {
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
-function house(form: FormData, prefix: string): House {
-  const h: House = {};
-  for (const f of houseFieldsFor(text(form, `${prefix}_type`, 40))) {
-    const v = text(form, `${prefix}_${f.key}`, 40);
-    if (v) h[f.key] = v;
-  }
-  return h;
-}
-
 export async function saveQuote(_: QuoteFormState, form: FormData): Promise<QuoteFormState> {
   const { supabase, me } = await requireMember();
   if (me?.role !== "owner") return { error: "Only the owner can work on quotes." };
@@ -106,9 +98,10 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
     start_time: text(form, "start_time", 8) || null,
     job_type,
     pickup_address: text(form, "pickup_address", 300),
-    pickup_house: house(form, "pickup"),
+    pickup_house: readHouse(form, "pickup"),
     dropoff_address: text(form, "dropoff_address", 300),
-    dropoff_house: house(form, "dropoff"),
+    dropoff_house: readHouse(form, "dropoff"),
+    stops: readStops(form),
     size: text(form, "size", 200),
     heavy_items: text(form, "heavy_items", 500),
     notes: text(form, "notes", 4000),
@@ -164,6 +157,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
       pickup_house: row.pickup_house,
       dropoff_address: row.dropoff_address,
       dropoff_house: row.dropoff_house,
+      stops: row.stops ?? [],
       customer_name,
       customer_phone: row.customer_phone,
       job_type,

@@ -166,7 +166,7 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
               {job.job_type}
             </p>
           </div>
-          <RouteLine pickup={job.pickup_address} pickupHouse={job.pickup_house} dropoff={job.dropoff_address} dropoffHouse={job.dropoff_house} />
+          <RouteLine pickup={job.pickup_address} pickupHouse={job.pickup_house} dropoff={job.dropoff_address} dropoffHouse={job.dropoff_house} stops={job.stops} />
           {/* Bottom row: crew on the left, who brings the truck on the right */}
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             {people.length > 0 ? (

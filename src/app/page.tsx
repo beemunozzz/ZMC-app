@@ -12,7 +12,7 @@ import { Birthdays } from "@/components/Birthdays";
 import { roleLabel, requireMember } from "@/lib/crew";
 import { DAY_SHORT, ZMC_TZ, addDays, nowMs, minutes as minutesOf, dayOfMonth, fmtDay, fmtDayLong, fmtHours, mondayOf, todayISO } from "@/lib/dates";
 import { visibleToCrew } from "@/lib/jobs";
-import { JOB_COLUMNS, cityOf, conflicts, isLive, jobCrew, openSpots, timeSpan, type Job } from "@/lib/jobs";
+import { JOB_COLUMNS, routeCities, conflicts, isLive, jobCrew, openSpots, timeSpan, type Job } from "@/lib/jobs";
 import { money } from "@/lib/pricing";
 import { isOpen, type Quote } from "@/lib/quotes";
 import { followUpDue, followUpText } from "@/lib/followups";
@@ -301,7 +301,7 @@ async function Home() {
               <p className="mt-1 font-display text-5xl font-extrabold tabular-nums leading-none text-tape">{timeSpan(nextUp).split(" – ")[0]}</p>
               <p className="mt-2 break-words text-base font-semibold text-ink">{nextUp.customer_name}</p>
               <p className="break-words text-sm text-muted">
-                {[cityOf(nextUp.pickup_address), cityOf(nextUp.dropoff_address)].filter(Boolean).join(" → ") || nextUp.job_type}
+                {routeCities(nextUp) || nextUp.job_type}
               </p>
               <div className="mt-3 flex items-center justify-between gap-3">
                 <Avatars people={jobCrew(nextUp).map((id) => ({ id, name: names.get(id) ?? "?" }))} leadId={nextUp.lead_id} />

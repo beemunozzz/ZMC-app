@@ -1,6 +1,6 @@
 // Quotes: types, labels and the reply text. Safe to use on the server and the phone.
 import { fmtDayLong, fmtTime } from "./dates";
-import type { House, Truck } from "./jobs";
+import type { House, Stop, Truck } from "./jobs";
 import { REFER_ITEMS, money, priceQuote, type Prices } from "./pricing";
 
 /** Lead stages: new -> contacted -> quoted -> follow_up -> booked / lost. "declined" is the old word for lost. */
@@ -25,6 +25,8 @@ export type Quote = {
   pickup_house: House;
   dropoff_address: string;
   dropoff_house: House;
+  /** Stops in between, in order. */
+  stops?: Stop[];
   size: string;
   heavy_items: string;
   notes: string;
@@ -72,7 +74,7 @@ export type Quote = {
 };
 
 export const QUOTE_COLUMNS =
-  "id, status, customer_name, customer_phone, heard_from, move_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, size, heavy_items, notes, truck, movers, est_hours, miles_out, miles_between, miles_back, quote_total, nte, job_id, created_at, drive_out_min, drive_back_min, pricing, flat_price, truck_cost, rate_override, truck_rate, share_token, sent_at, accepted_at, customer_signed_name, contacted_at, lost_reason, view_count, last_viewed_at, followups, last_followup_at, valid_until, referred_by, partner_id, referral_thanked_at, email, source";
+  "id, status, customer_name, customer_phone, heard_from, move_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, size, heavy_items, notes, truck, movers, est_hours, miles_out, miles_between, miles_back, quote_total, nte, job_id, created_at, drive_out_min, drive_back_min, pricing, flat_price, truck_cost, rate_override, truck_rate, share_token, sent_at, accepted_at, customer_signed_name, contacted_at, lost_reason, view_count, last_viewed_at, followups, last_followup_at, valid_until, referred_by, partner_id, referral_thanked_at, email, source";
 
 export const QUOTE_STATUS: Record<QuoteStatus, { label: string; cls: string }> = {
   new: { label: "New", cls: "bg-warn/12 text-warn" },

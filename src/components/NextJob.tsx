@@ -67,7 +67,7 @@ export function NextJob({
           <p className="text-sm text-muted">{job.job_type}</p>
         </div>
 
-        <RouteLine pickup={job.pickup_address} pickupHouse={job.pickup_house} dropoff={job.dropoff_address} dropoffHouse={job.dropoff_house} />
+        <RouteLine pickup={job.pickup_address} pickupHouse={job.pickup_house} dropoff={job.dropoff_address} dropoffHouse={job.dropoff_house} stops={job.stops} />
 
         <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
           <div className="flex min-w-0 items-center gap-3">

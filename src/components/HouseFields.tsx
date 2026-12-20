@@ -30,7 +30,8 @@ export function HouseFields({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [type, setType] = useState(house.type ?? "");
-  const fields = houseFieldsFor(type);
+  const [gated, setGated] = useState(house.gated ?? "");
+  const fields = houseFieldsFor(type, gated);
   // Read the boxes back and say whether this address has stairs (for the "3rd mover" tip).
   const report = () => {
     if (!onStairs) return;
@@ -106,16 +107,17 @@ export function HouseFields({
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {fields.map((f) => (
-          <label key={`${type}-${f.key}`} className={label}>
+          <label key={f.key} className={label}>
             {f.label}
             {f.options ? (
               <select
                 name={`${prefix}_${f.key}`}
-                defaultValue={house[f.key] ?? ""}
                 className={input}
-                onChange={
-                  f.key === "type" ? (e) => setType(e.target.value) : undefined
-                }
+                {...(f.key === "type"
+                  ? { value: type, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setType(e.target.value) }
+                  : f.key === "gated"
+                    ? { value: gated, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setGated(e.target.value) }
+                    : { defaultValue: house[f.key] ?? "" })}
               >
                 <option value="">?</option>
                 {f.options.map((o) => (

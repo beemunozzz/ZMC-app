@@ -1,5 +1,6 @@
 // The customer's estimate as a real one-page PDF (server only). Same design as the approved estimate.
 // Built from the customer-safe snapshot (CustomerView), so it can never show our costs.
+import { customerRoute } from "./customer-route";
 import path from "node:path";
 import { Circle, Document, Font, Image, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { CustomerView } from "./customer-quote";
@@ -81,6 +82,7 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
   const flat = v.pricing === "flat" && v.flat_price != null;
   const ours = v.truck === "ours";
   const crew = `${v.movers} movers${ours ? " + our 26' box truck" : ""}`;
+  const route = customerRoute(v, "To be confirmed");
   return (
     <Document title={`Zachery's Moving Co. estimate ${v.number}`} author="Zachery's Moving Co.">
       <Page size="LETTER" style={s.page}>
@@ -134,25 +136,23 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
         <View style={[s.row, { marginBottom: 7 }]}>
           <View style={[s.card, { marginRight: 10 }]}>
             <Text style={s.label}>Where</Text>
-            <View style={s.row}>
-              <View style={{ width: 14, alignItems: "center" }}>
-                <View style={{ width: 9, height: 9, borderRadius: 4.5, backgroundColor: C.tape, marginTop: 3 }} />
-                {v.dropoff_address ? <View style={{ width: 1.5, height: 22, backgroundColor: C.tape, opacity: 0.6, marginVertical: 2 }} /> : null}
-                {v.dropoff_address ? <View style={{ width: 9, height: 9, borderRadius: 4.5, borderWidth: 2, borderColor: C.tape }} /> : null}
-              </View>
-              <View style={{ flex: 1, marginLeft: 6 }}>
-                <Text style={[s.label, { marginBottom: 0 }]}>Pickup</Text>
-                <Text style={{ fontWeight: 600, fontSize: 10.5 }}>{v.pickup_address || "To be confirmed"}</Text>
-                {v.pickup_house ? <Text style={[s.muted, { fontSize: 8 }]}>{oneLine(v.pickup_house)}</Text> : null}
-                {v.dropoff_address ? (
-                  <>
-                    <Text style={[s.label, { marginBottom: 0, marginTop: 5 }]}>Drop-off</Text>
-                    <Text style={{ fontWeight: 600, fontSize: 10.5 }}>{v.dropoff_address}</Text>
-                    {v.dropoff_house ? <Text style={[s.muted, { fontSize: 8 }]}>{oneLine(v.dropoff_house)}</Text> : null}
-                  </>
-                ) : null}
-              </View>
-            </View>
+            {route.map((st, i) => {
+              const last = i === route.length - 1;
+              const brief = route.length > 3 && i > 0 && !last; // keep the PDF to one page
+              return (
+                <View key={i} style={s.row}>
+                  <View style={{ width: 14, alignItems: "center" }}>
+                    <View style={{ width: 9, height: 9, borderRadius: 4.5, marginTop: 3, ...(st.fill ? { backgroundColor: C.tape } : { borderWidth: 2, borderColor: C.tape }) }} />
+                    {!last ? <View style={{ width: 1.5, flexGrow: 1, minHeight: 6, backgroundColor: C.tape, opacity: 0.6, marginTop: 2 }} /> : null}
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 6, paddingBottom: last ? 0 : 4 }}>
+                    <Text style={[s.label, { marginBottom: 0 }]}>{st.tag}</Text>
+                    <Text style={{ fontWeight: 600, fontSize: brief ? 9 : 10.5 }}>{st.address}</Text>
+                    {st.house && !brief ? <Text style={[s.muted, { fontSize: 8 }]}>{oneLine(st.house)}</Text> : null}
+                  </View>
+                </View>
+              );
+            })}
           </View>
           <View style={s.card}>
             <Text style={s.label}>Your crew</Text>

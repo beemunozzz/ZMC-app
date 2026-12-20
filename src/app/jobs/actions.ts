@@ -1,12 +1,13 @@
 "use server";
 
+import { readHouse, readStops } from "@/lib/address-form";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { notify } from "@/lib/push";
 import { fmtDay, fmtTime } from "@/lib/dates";
 import { isISODate } from "@/lib/dates";
-import { houseFieldsFor, JOB_TYPES, type House, type JobStatus, type Truck } from "@/lib/jobs";
+import { JOB_TYPES, type JobStatus, type Truck } from "@/lib/jobs";
 
 export type JobFormState = { error?: string };
 
@@ -15,15 +16,6 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 function text(form: FormData, key: string, max = 500) {
   return String(form.get(key) ?? "").trim().slice(0, max);
-}
-
-function house(form: FormData, prefix: string): House {
-  const h: House = {};
-  for (const f of houseFieldsFor(text(form, `${prefix}_type`, 40))) {
-    const v = text(form, `${prefix}_${f.key}`, 40);
-    if (v) h[f.key] = v;
-  }
-  return h;
 }
 
 export async function saveJob(_: JobFormState, form: FormData): Promise<JobFormState> {
@@ -69,9 +61,10 @@ export async function saveJob(_: JobFormState, form: FormData): Promise<JobFormS
     start_time,
     est_hours,
     pickup_address: text(form, "pickup_address", 300),
-    pickup_house: house(form, "pickup"),
+    pickup_house: readHouse(form, "pickup"),
     dropoff_address: text(form, "dropoff_address", 300),
-    dropoff_house: house(form, "dropoff"),
+    dropoff_house: readHouse(form, "dropoff"),
+    stops: readStops(form),
     customer_name,
     customer_phone: text(form, "customer_phone", 40),
     job_type,

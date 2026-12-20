@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { customerRoute } from "@/lib/customer-route";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -86,6 +88,7 @@ async function CustomerQuote({
       })
     : "";
 
+  const route = customerRoute(v, "To be confirmed");
   return (
     <div className="qwrap">
       {/* Top bar (not printed) */}
@@ -185,33 +188,19 @@ async function CustomerQuote({
           <div className="card">
             <div className="label">Where</div>
             <div className="route">
-              <div>
-                <div className="dot fill" />
-                {v.dropoff_address && <div className="rail" />}
-              </div>
-              <div className="stop">
-                <div className="tag">PICKUP</div>
-                <div className="addr">
-                  {v.pickup_address || "To be confirmed"}
-                </div>
-                {v.pickup_house && (
-                  <div className="muted text-[12px]">{v.pickup_house}</div>
-                )}
-              </div>
-              {v.dropoff_address && (
-                <>
+              {route.map((st, i) => (
+                <Fragment key={i}>
                   <div>
-                    <div className="dot" />
+                    <div className={`dot${st.fill ? " fill" : ""}`} />
+                    {i < route.length - 1 && <div className="rail" />}
                   </div>
-                  <div className="stop" style={{ paddingBottom: 0 }}>
-                    <div className="tag">DROP-OFF</div>
-                    <div className="addr">{v.dropoff_address}</div>
-                    {v.dropoff_house && (
-                      <div className="muted text-[12px]">{v.dropoff_house}</div>
-                    )}
+                  <div className="stop" style={i === route.length - 1 ? { paddingBottom: 0 } : undefined}>
+                    <div className="tag">{st.tag}</div>
+                    <div className="addr">{st.address}</div>
+                    {st.house && <div className="muted text-[12px]">{st.house}</div>}
                   </div>
-                </>
-              )}
+                </Fragment>
+              ))}
             </div>
           </div>
           <div className="card">

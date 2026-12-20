@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { ROLE_LABEL, type Role } from "@/lib/crew-types";
+import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
 import { JOB_TYPES, STATUS, type Job, hasStairs } from "@/lib/jobs";
@@ -34,12 +35,17 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
   const [lead, setLead] = useState(job?.lead_id ?? "");
   const [picked, setPicked] = useState<string[]>(job?.crew_ids ?? []);
   const [movers, setMovers] = useState(job?.movers_needed ?? 2);
-  const [stairs, setStairs] = useState({ p: hasStairs(job?.pickup_house), d: hasStairs(job?.dropoff_house) });
+  const [stairs, setStairs] = useState<Record<string, boolean>>(() => {
+    const s: Record<string, boolean> = { p: hasStairs(job?.pickup_house), d: hasStairs(job?.dropoff_house) };
+    (job?.stops ?? []).forEach((x, i) => (s[`s${i}`] = hasStairs(x.house)));
+    return s;
+  });
+  const [stopCount, setStopCount] = useState(job?.stops?.length ?? 0);
   const [special, setSpecial] = useState(`${job?.heavy_items ?? ""} ${job?.notes ?? ""}`);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const assigned = (lead ? 1 : 0) + picked.filter((id) => id !== lead).length;
-  const twoStory = stairs.p || stairs.d;
+  const twoStory = Object.values(stairs).some(Boolean);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
@@ -69,18 +75,20 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
             Pickup address
             <AddressInput name="pickup_address" defaultValue={job?.pickup_address} placeholder="Street, city" className={input} />
           </label>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at pickup</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Property at pickup</p>
           <HouseFields prefix="pickup" house={job?.pickup_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, p: x }))} />
         </section>
 
-        {/* 3. Drop-off address, then its house details */}
+        {/* 3. Stops in between (optional), then the final drop-off and its details */}
+        <StopsEditor stops={job?.stops ?? []} onStairs={(k, x) => setStairs((o) => ({ ...o, [k]: x }))} onCount={setStopCount} />
+
         <section className={section}>
-          <h2 className={heading}>Drop-off</h2>
+          <h2 className={heading}>{stopCount ? "Final drop-off" : "Drop-off"}</h2>
           <label className={label}>
-            Drop-off address
+            {stopCount ? "Final drop-off address" : "Drop-off address"}
             <AddressInput name="dropoff_address" defaultValue={job?.dropoff_address} placeholder="Street, city" className={input} />
           </label>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">House at drop-off</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Property at drop-off</p>
           <HouseFields prefix="dropoff" house={job?.dropoff_house ?? {}} onStairs={(x) => setStairs((o) => ({ ...o, d: x }))} />
         </section>
 

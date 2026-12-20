@@ -23,7 +23,23 @@ export type House = {
   elevator?: string;
   dock?: string; // office: loading dock
   desks?: string; // office: desks / workstations
+  /** Only when Gated is Yes. Shown to the crew on the job, never on the customer's estimate or invoice. */
+  gate_code?: string;
 };
+
+/** A stop between the first pickup and the final drop-off (Dec 2026). */
+export type Stop = { kind: "pickup" | "dropoff"; address: string; house: House };
+export const MAX_STOPS = 6;
+
+/** Every address in order: first pickup, the stops in between, final drop-off. Empty addresses left out. */
+export function allStops(j: { pickup_address: string; pickup_house: House | null; dropoff_address: string; dropoff_house: House | null; stops?: Stop[] | null }) {
+  const mid = (j.stops ?? []).filter((s) => s?.address?.trim());
+  const list: { label: string; kind: "pickup" | "dropoff"; address: string; house: House }[] = [];
+  if (j.pickup_address) list.push({ label: "Pickup", kind: "pickup", address: j.pickup_address, house: j.pickup_house ?? {} });
+  mid.forEach((s, i) => list.push({ label: `Stop ${i + 2} · ${s.kind === "pickup" ? "Pickup" : "Drop-off"}`, kind: s.kind, address: s.address, house: s.house ?? {} }));
+  if (j.dropoff_address) list.push({ label: mid.length ? "Final drop-off" : "Drop-off", kind: "dropoff", address: j.dropoff_address, house: j.dropoff_house ?? {} });
+  return list;
+}
 
 export type Job = {
   id: string;
@@ -34,6 +50,8 @@ export type Job = {
   pickup_house: House;
   dropoff_address: string;
   dropoff_house: House;
+  /** Stops in between, in order (empty for a simple A to B move). */
+  stops?: Stop[];
   customer_name: string;
   customer_phone: string;
   job_type: string;
@@ -68,7 +86,7 @@ export type Job = {
 };
 
 export const JOB_COLUMNS =
-  "id, job_date, start_time, est_hours, pickup_address, pickup_house, dropoff_address, dropoff_house, customer_name, customer_phone, job_type, truck, status, movers_needed, lead_id, crew_ids, heavy_items, notes, nte, quote_id, meet_at, drive_min, miles_out, load_extra, truck_reserved_at, wx_saved, confirm7_sent_at, confirm2_sent_at, arrived_at, loaded_at, at_dropoff_at, done_at";
+  "id, job_date, start_time, est_hours, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, customer_name, customer_phone, job_type, truck, status, movers_needed, lead_id, crew_ids, heavy_items, notes, nte, quote_id, meet_at, drive_min, miles_out, load_extra, truck_reserved_at, wx_saved, confirm7_sent_at, confirm2_sent_at, arrived_at, loaded_at, at_dropoff_at, done_at";
 
 export const JOB_TYPES = [
   "Full move",
@@ -105,6 +123,7 @@ const F: Record<keyof House, HouseField> = {
   garage: { key: "garage", label: "Garage spaces", mode: "numeric", placeholder: "0 = none" },
   built: { key: "built", label: "Year built", mode: "numeric" },
   unit: { key: "unit", label: "Unit #", placeholder: "214" },
+  gate_code: { key: "gate_code", label: "Gate code", placeholder: "#1234" },
   unit_size: { key: "unit_size", label: "Unit size", options: ["5×5", "5×10", "5×15", "10×10", "10×15", "10×20", "10×25", "10×30"] },
   full: { key: "full", label: "How full", options: ["¼ full", "½ full", "¾ full", "Full", "Packed tight"] },
   access: { key: "access", label: "Access", options: ["Drive-up", "Inside, ground floor", "Inside, upstairs (elevator)", "Inside, upstairs (stairs)"] },
@@ -119,13 +138,20 @@ const F: Record<keyof House, HouseField> = {
 export const HOUSE_FIELDS: HouseField[] = Object.values(F);
 
 /** The boxes that fit a type of property. Homes keep the original 8. */
-export function houseFieldsFor(type: string | undefined): HouseField[] {
+export function houseFieldsFor(type: string | undefined, gated?: string): HouseField[] {
+  // Type and its number sit side by side, then Gated and its code (the code only when gated).
+  const unit = (label: string) => ({ ...F.unit, label });
+  const gate = gated === "Yes" ? [F.gated, F.gate_code] : [F.gated];
   const pick = (...k: (keyof House)[]) => k.map((x) => F[x]);
-  if (type === STORAGE) return pick("type", "gated", "unit", "unit_size", "full", "access");
-  if (type === OFFICE) return pick("type", "gated", "sqft", "floor", "elevator", "dock", "desks");
-  if (type === ASSISTED) return pick("type", "gated", "unit", "room", "floor", "elevator");
-  return pick("type", "gated", "stories", "beds", "baths", "sqft", "garage", "built");
+  if (type === STORAGE) return [F.type, unit("Unit #"), ...gate, ...pick("unit_size", "full", "access")];
+  if (type === OFFICE) return [F.type, unit("Suite #"), ...gate, ...pick("sqft", "floor", "elevator", "dock", "desks")];
+  if (type === ASSISTED) return [F.type, unit("Room #"), ...gate, ...pick("room", "floor", "elevator")];
+  if (type === "Apartment" || type === "Condo") return [F.type, unit("Apt #"), ...gate, ...pick("floor", "elevator", "beds", "baths", "sqft")];
+  return [F.type, ...gate, ...pick("stories", "beds", "baths", "sqft", "garage", "built")];
 }
+
+/** Gate code line for the crew ("Gate code #1234"), or "". */
+export const gateLine = (h: House | null | undefined) => (h && /^y/i.test(h.gated ?? "") && h.gate_code?.trim() ? `Gate code ${h.gate_code.trim()}` : "");
 
 /** A home: RentCast, Zillow and "See the house" fit. Storage, offices and assisted living don't. */
 export const isHome = (type: string | undefined) => type !== STORAGE && type !== OFFICE && type !== ASSISTED;
@@ -134,7 +160,7 @@ export const isHome = (type: string | undefined) => type !== STORAGE && type !==
 export function hasStairs(h: House | null | undefined) {
   if (!h) return false;
   if (h.type === STORAGE) return h.access === "Inside, upstairs (stairs)";
-  if (h.type === OFFICE || h.type === ASSISTED) return !!h.floor && h.floor !== "1" && h.elevator === "No, stairs";
+  if (h.type === OFFICE || h.type === ASSISTED || h.type === "Apartment" || h.type === "Condo") return !!h.floor && h.floor !== "1" && h.elevator === "No, stairs";
   return Number(h.stories) >= 2;
 }
 
@@ -146,12 +172,14 @@ export function houseLine(h: House | null | undefined) {
   const v = (k: keyof House) => String(h[k] ?? "").trim();
   const parts: string[] = [];
   if (v("type")) parts.push(v("type"));
-  if (!isHome(v("type"))) {
-    if (v("unit")) parts.push(h.type === ASSISTED ? `room ${v("unit")}` : `#${v("unit")}`);
+  if (!isHome(v("type")) || v("floor") || v("unit")) {
+    if (v("unit")) parts.push(h.type === ASSISTED ? `room ${v("unit")}` : h.type === OFFICE ? `suite ${v("unit")}` : h.type === STORAGE ? `#${v("unit")}` : `apt ${v("unit")}`);
     if (v("unit_size")) parts.push(v("unit_size"));
     if (v("full")) parts.push(v("full"));
     if (v("access")) parts.push(v("access").toLowerCase());
     if (v("room")) parts.push(v("room"));
+    if (v("beds")) parts.push(`${v("beds")} bed`);
+    if (v("baths")) parts.push(`${v("baths")} bath`);
     if (v("sqft")) {
       const n = Number(v("sqft").replace(/,/g, ""));
       parts.push(n ? `${n.toLocaleString("en-US")} sq ft` : `${v("sqft")} sq ft`);
@@ -174,6 +202,13 @@ export function houseLine(h: House | null | undefined) {
   if (v("built")) parts.push(`built ${v("built")}`);
   if (/^y/i.test(v("gated"))) parts.push("gated");
   return parts.join(" · ");
+}
+
+/** "Stockton → Lodi", or "Stockton → Lodi · +1 stop" when there are stops in between. */
+export function routeCities(j: { pickup_address: string; dropoff_address: string; stops?: Stop[] | null }) {
+  const n = (j.stops ?? []).filter((s) => s?.address?.trim()).length;
+  const r = [cityOf(j.pickup_address), cityOf(j.dropoff_address)].filter(Boolean).join(" → ");
+  return r && n ? `${r} · +${n} stop${n === 1 ? "" : "s"}` : r;
 }
 
 /** "123 Main St, Lodi, CA 95240" -> "Lodi" */
