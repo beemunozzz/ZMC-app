@@ -70,6 +70,6 @@ export function thankYouText(customerName: string, senderName: string, reviewUrl
     (reviewUrl
       ? `If you have a minute, a Google review would mean a lot to our small business: ${reviewUrl} `
       : `If you have a minute, a Google review would mean a lot to our small business. `) +
-    `Thank you again, and enjoy your new place!`
+    `Thank you again, and have a great rest of your day!`
   );
 }
