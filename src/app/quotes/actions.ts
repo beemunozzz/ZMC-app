@@ -8,6 +8,8 @@ import { JOB_TYPES, parseTruck, parseTruckSize } from "@/lib/jobs";
 import { flatRate, parseDrive, priceQuote, suggestedNte } from "@/lib/pricing";
 import type { QuoteStatus } from "@/lib/quotes";
 import { getOwnerCosts, getPrices } from "@/lib/settings";
+import { compactDeal, readDeal } from "@/lib/deal-form";
+import { rememberCustomerDeal } from "@/lib/customer-deal";
 import { truckCost, type TruckChoices } from "@/lib/truck-cost";
 
 export type QuoteFormState = { error?: string; ok?: string };
@@ -59,6 +61,8 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
     follow_miles: Number(text(form, "tc_follow", 8)) || 0,
   };
 
+  const { deal: dealIn, error: dealError } = readDeal(form);
+  if (dealError) return { error: dealError };
   if (!customer_name) return { error: "Add the customer's name." };
   if (move_date && !isISODate(move_date)) return { error: "That move date doesn't look right." };
   if (!JOB_TYPES.includes(job_type)) return { error: "Pick a type of job." };
@@ -75,11 +79,12 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
   }
 
   const prices = await getPrices(supabase);
-  const inputs = { movers, est_hours, miles_out, miles_between, miles_back, truck, drive_out_min, drive_back_min, rate_override, truck_rate } as const;
+  const inputs = { movers, est_hours, miles_out, miles_between, miles_back, truck, drive_out_min, drive_back_min, rate_override, truck_rate, deal: dealIn } as const;
   const price = priceQuote(inputs, prices);
   const costs = await getOwnerCosts(supabase);
   const flat = flatRate(inputs, prices, truck === "ours" ? truckCost({ ...tc, miles: tc.miles || price.truckMiles }, costs).total : 0, costs.flat_margin);
   const flat_price = pricing === "flat" ? flat.total : null;
+  const deal = compactDeal({ ...dealIn, flat_gift: pricing === "flat" ? flat.gift : 0, flat_discount: pricing === "flat" ? flat.discount : 0 });
   const total = pricing === "flat" ? flat.total : price.total;
 
   if (intent === "book") {
@@ -107,6 +112,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
     notes: text(form, "notes", 4000),
     truck,
     truck_size: truck === "none" ? "" : parseTruckSize(text(form, "truck_size", 30)),
+    deal,
     movers,
     est_hours,
     miles_out,
@@ -137,6 +143,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
     if (error) return { error: `Couldn't save: ${error.message}` };
     quoteId = data.id;
   }
+  if (form.get("deal_save_customer") === "1") await rememberCustomerDeal(supabase, row.customer_phone, deal);
 
   if (intent !== "book") {
     if (!id) redirect(`/quotes/${quoteId}?saved=1`);
@@ -176,7 +183,7 @@ export async function saveQuote(_: QuoteFormState, form: FormData): Promise<Quot
   if (jobError) return { error: `The quote saved, but the job couldn't be made: ${jobError.message}` };
   // Copy the miles so the invoice can fill them in (ignored if the invoices setup hasn't run yet).
   // Copy the miles, drive times and any flat price so the invoice can use them.
-  await supabase.from("jobs").update({ miles_out, miles_between, miles_back, drive_min: drive_out_min, drive_back_min, flat_price, rate_override: rate_override || null, truck_rate: truck === "ours" ? truck_rate || null : null }).eq("id", job.id);
+  await supabase.from("jobs").update({ miles_out, miles_between, miles_back, drive_min: drive_out_min, drive_back_min, flat_price, deal, rate_override: rate_override || null, truck_rate: truck === "ours" ? truck_rate || null : null }).eq("id", job.id);
 
   await supabase.from("quotes").update({ status: "booked", job_id: job.id }).eq("id", quoteId);
   redirect(`/jobs/${job.id}?booked=1`);

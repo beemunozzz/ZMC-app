@@ -186,7 +186,7 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
                 <Text>Flat rate</Text>
                 <Text style={s.small}>One price for the whole move, as described above.</Text>
               </View>
-              <Text style={s.amt}>{usd(v.flat_price!)}</Text>
+              <Text style={s.amt}>{usd(v.flat_price! + (v.deal_lines ?? []).reduce((a, l) => a + l.amount, 0))}</Text>
             </View>
           ) : (
             <>
@@ -219,6 +219,12 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
               </View>
             </>
           )}
+          {(v.deal_lines ?? []).map((l) => (
+            <View key={l.label} style={[s.tr, { paddingVertical: 4 }]}>
+              <Text style={{ flex: 1 }}>{l.label}</Text>
+              <Text style={s.amt}>-{usd(l.amount)}</Text>
+            </View>
+          ))}
           <View style={[s.tr, { backgroundColor: C.paper, borderBottomWidth: 0, alignItems: "center", paddingVertical: 6 }]}>
             <Text style={[s.display, { fontSize: 14 }]}>{flat ? "Total" : "Estimated total"}</Text>
             <Text style={[s.display, { fontSize: 19 }]}>{usd(v.total)}</Text>

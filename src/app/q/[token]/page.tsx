@@ -242,7 +242,7 @@ async function CustomerQuote({
                       One price for the whole move, as described above.
                     </small>
                   </td>
-                  <td className="amt">{usd(v.flat_price!)}</td>
+                  <td className="amt">{usd(v.flat_price! + (v.deal_lines ?? []).reduce((a, l) => a + l.amount, 0))}</td>
                 </tr>
               ) : (
                 <>
@@ -284,6 +284,12 @@ async function CustomerQuote({
                   </tr>
                 </>
               )}
+              {(v.deal_lines ?? []).map((l) => (
+                <tr key={l.label}>
+                  <td>{l.label}</td>
+                  <td className="amt">−{usd(l.amount)}</td>
+                </tr>
+              ))}
               <tr className="total">
                 <td>
                   <span className="display">

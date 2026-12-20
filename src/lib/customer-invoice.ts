@@ -2,10 +2,10 @@
 // (and refreshed when the hours are changed). It must NEVER include our costs. Server only.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { niceName } from "./customer-quote";
-import type { Invoice, PayMethod } from "./invoices";
+import { invoiceRates, type Invoice, type PayMethod } from "./invoices";
 import { houseLine, type House, type Stop } from "./jobs";
 import { customerStops, type CustomerStop } from "./customer-route";
-import { priceInvoice, type Prices } from "./pricing";
+import { dealLines, priceInvoice, type Deal, type Prices } from "./pricing";
 import { getPrices } from "./settings";
 
 export type InvoiceCustomerView = {
@@ -42,6 +42,8 @@ export type InvoiceCustomerView = {
   labor: number;
   travel_amount: number;
   truck_charge: number;
+  /** A free mover and/or a discount, shown as "minus" lines above the total. */
+  deal_lines?: { label: string; amount: number }[];
   total: number;
   nte: number;
   business_phone: string;
@@ -63,13 +65,15 @@ type JobBits = {
   flat_price: number | null;
   rate_override: number | null;
   truck_rate: number | null;
+  deal?: Deal | null;
 };
 
-const JOB_BITS = "job_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, truck_size, drive_min, drive_back_min, flat_price, rate_override, truck_rate";
+const JOB_BITS = "job_date, start_time, job_type, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, truck_size, drive_min, drive_back_min, flat_price, rate_override, truck_rate, deal";
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02;
 
 export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): InvoiceCustomerView {
-  const flatPrice = job.flat_price != null && Number(job.flat_price) > 0 ? Number(job.flat_price) : null;
+  const r = invoiceRates(inv, job);
+  const flatPrice = r.flat_price;
   const p = priceInvoice(
     {
       movers: inv.movers,
@@ -80,8 +84,9 @@ export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): Invoice
       truck: inv.truck,
       drive_out_min: job.drive_min,
       drive_back_min: job.drive_back_min,
-      rate_override: job.rate_override,
-      truck_rate: job.truck_rate,
+      rate_override: r.rate_override,
+      truck_rate: r.truck_rate,
+      deal: r.deal,
     },
     s,
     flatPrice,
@@ -120,6 +125,7 @@ export function buildInvoiceView(inv: Invoice, job: JobBits, s: Prices): Invoice
     labor: Number(inv.labor),
     travel_amount: Number(inv.trip),
     truck_charge: Number(inv.truck_charge),
+    deal_lines: near(p.total, Number(inv.total)) ? dealLines({ deal: r.deal }, p, flat) : [],
     total: Number(inv.total),
     nte: Number(inv.nte),
     business_phone: s.business_phone,

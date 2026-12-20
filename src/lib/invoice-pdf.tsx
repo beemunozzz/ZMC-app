@@ -152,6 +152,12 @@ function InvoiceDoc({ r }: { r: InvoiceRow }) {
               {v.truck_charge > 0 ? <Tr title="Truck" amount={v.truck_charge} /> : null}
             </>
           )}
+          {(v.deal_lines ?? []).map((l) => (
+            <View key={l.label} style={[s.tr, { paddingVertical: 4 }]}>
+              <Text style={{ flex: 1 }}>{l.label}</Text>
+              <Text style={s.amt}>-{usd(l.amount)}</Text>
+            </View>
+          ))}
           <View style={[s.tr, { backgroundColor: C.paper, borderBottomWidth: 0, alignItems: "center", paddingVertical: 6 }]}>
             <Text style={[s.display, { fontSize: 14 }]}>{paid ? "Total paid" : "Total due"}</Text>
             <Text style={[s.display, { fontSize: 19 }]}>{usd(v.total)}</Text>

@@ -5,8 +5,10 @@ import { parseTruck } from "@/lib/jobs";
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/crew";
 import { saveInvoiceView } from "@/lib/customer-invoice";
-import { INVOICE_COLUMNS, type Invoice, type PayMethod } from "@/lib/invoices";
-import { priceInvoice } from "@/lib/pricing";
+import { INVOICE_COLUMNS, invoiceRates, type Invoice, type PayMethod } from "@/lib/invoices";
+import { compactDeal, readDeal } from "@/lib/deal-form";
+import { notify } from "@/lib/push";
+import { money, parseDeal, priceInvoice } from "@/lib/pricing";
 import { getPrices } from "@/lib/settings";
 
 export type InvoiceFormState = { error?: string };
@@ -27,7 +29,7 @@ export async function createInvoice(_: InvoiceFormState, form: FormData): Promis
 
   const jobId = text(form, "job_id", 40);
   if (!UUID.test(jobId)) return { error: "Job not found." };
-  const { data: job } = await supabase.from("jobs").select("id, lead_id, customer_name, customer_phone, nte, status, drive_min, drive_back_min, flat_price, rate_override, truck_rate").eq("id", jobId).maybeSingle();
+  const { data: job } = await supabase.from("jobs").select("id, lead_id, customer_name, customer_phone, nte, status, drive_min, drive_back_min, flat_price, rate_override, truck_rate, deal").eq("id", jobId).maybeSingle();
   if (!job) return { error: "Job not found." };
   if (me.role !== "owner" && job.lead_id !== me.id) return { error: "Only Zach or this job's crew lead can invoice it." };
   if (job.status === "canceled") return { error: "This job is canceled." };
@@ -56,12 +58,26 @@ export async function createInvoice(_: InvoiceFormState, form: FormData): Promis
   if (signed && form.get("agree") !== "on") return { error: "The customer signed, so they also need to tick “I agree”." };
   if (!METHODS.includes(method)) return { error: "Pick how the customer is paying." };
 
+  // Rates: the job's, unless the rate, flat price or deal was adjusted on the invoice.
+  const rate_override = num(form, "rate_override");
+  const truck_rate = num(form, "truck_rate");
+  const flatIn = num(form, "flat_price");
+  if (Number.isNaN(rate_override) || (rate_override ?? 0) > 2000 || Number.isNaN(truck_rate) || (truck_rate ?? 0) > 1000) return { error: "The adjusted rate doesn't look right." };
+  if (Number.isNaN(flatIn) || (flatIn ?? 0) > 100000) return { error: "The flat price doesn't look right." };
+  const { deal: dealIn, error: dealError } = readDeal(form);
+  if (dealError) return { error: dealError };
+  const jobFlat = job.flat_price != null && Number(job.flat_price) > 0 ? Number(job.flat_price) : null;
+  const flat_price = jobFlat != null ? flatIn || jobFlat : null;
+  const jobDeal = parseDeal(job.deal);
+  // A flat job keeps the free mover and discount that are already in its flat price.
+  const deal = compactDeal(flat_price != null ? { ...jobDeal } : { ...dealIn, flat_gift: 0, flat_discount: 0 });
+  const rates = { rate_override: rate_override || null, truck_rate: truck === "ours" ? truck_rate || null : null };
+
   const prices = await getPrices(supabase);
-  const p = priceInvoice(
-    { movers, est_hours: hours, miles_out, miles_between, miles_back, truck, drive_out_min: job.drive_min, drive_back_min: job.drive_back_min, rate_override: job.rate_override, truck_rate: job.truck_rate },
-    prices,
-    job.flat_price != null ? Number(job.flat_price) : null,
-  );
+  const base = { movers, est_hours: hours, miles_out, miles_between, miles_back, truck, drive_out_min: job.drive_min, drive_back_min: job.drive_back_min };
+  const p = priceInvoice({ ...base, ...rates, deal }, prices, flat_price);
+  // What it would have been at the job's own rates: if a crew lead changed the price, Zach hears about it.
+  const asBooked = priceInvoice({ ...base, rate_override: job.rate_override, truck_rate: job.truck_rate, deal: jobDeal }, prices, jobFlat);
   if (p.total > nteIn) {
     return { error: `The total (${p.total.toFixed(2)}) is over the not-to-exceed price (${nteIn.toFixed(2)}). By law the bill can't go over it. Lower the hours or charges.` };
   }
@@ -83,6 +99,10 @@ export async function createInvoice(_: InvoiceFormState, form: FormData): Promis
       truck_charge: p.truck,
       total: p.total,
       nte: nteIn,
+      rates_saved: true,
+      ...rates,
+      flat_price,
+      deal,
       signature: signed ? signature : null,
       signed_name: signed ? signed_name : null,
       signed_at: signed ? new Date().toISOString() : null,
@@ -104,6 +124,13 @@ export async function createInvoice(_: InvoiceFormState, form: FormData): Promis
       return { error: "Invoices aren't set up yet. Brandon needs to run the invoices setup in Supabase." };
     return { error: `Couldn't save: ${error.message}` };
   }
+  if (me.role !== "owner" && Math.abs(p.total - asBooked.total) >= 0.01)
+    await notify(supabase, { owners: true }, {
+      title: "Invoice price changed",
+      body: `${me.full_name} · ${job.customer_name}: ${money(p.total)} (at the booked rates it was ${money(asBooked.total)}).`,
+      url: `/invoices/${inv.id}`,
+      tag: `inv-${inv.id}`,
+    });
   redirect(`/invoices/${inv.id}?new=1`);
 }
 
@@ -136,17 +163,18 @@ export async function ownerEditHours(_: InvoiceFormState, form: FormData): Promi
   if (hours == null || Number.isNaN(hours) || hours <= 0 || hours > 24) return { error: "Enter the hours (more than 0)." };
   if (!(movers >= 1 && movers <= 12)) return { error: "Movers should be between 1 and 12." };
 
-  const { data: inv } = await supabase.from("invoices").select("job_id, truck, miles_out, miles_between, miles_back, nte").eq("id", id).maybeSingle();
+  const { data: inv } = await supabase.from("invoices").select("job_id, truck, miles_out, miles_between, miles_back, nte, rates_saved, rate_override, truck_rate, flat_price, deal").eq("id", id).maybeSingle();
   if (!inv) return { error: "Invoice not found." };
   const [prices, { data: job }] = await Promise.all([
     getPrices(supabase),
-    supabase.from("jobs").select("drive_min, drive_back_min, flat_price, rate_override, truck_rate").eq("id", inv.job_id).maybeSingle(),
+    supabase.from("jobs").select("drive_min, drive_back_min, flat_price, rate_override, truck_rate, deal").eq("id", inv.job_id).maybeSingle(),
   ]);
   // Same rate as the job (adjusted truck rate, travel time, flat price), not just the standard rate.
+  const r = invoiceRates(inv, job);
   const p = priceInvoice(
-    { movers, est_hours: hours, miles_out: inv.miles_out, miles_between: inv.miles_between, miles_back: inv.miles_back, truck: inv.truck, drive_out_min: job?.drive_min, drive_back_min: job?.drive_back_min, rate_override: job?.rate_override, truck_rate: job?.truck_rate },
+    { movers, est_hours: hours, miles_out: inv.miles_out, miles_between: inv.miles_between, miles_back: inv.miles_back, truck: inv.truck, drive_out_min: job?.drive_min, drive_back_min: job?.drive_back_min, rate_override: r.rate_override, truck_rate: r.truck_rate, deal: r.deal },
     prices,
-    job?.flat_price != null ? Number(job.flat_price) : null,
+    r.flat_price,
   );
   if (p.total > Number(inv.nte)) return { error: `That makes the total ${p.total.toFixed(2)}, over the not-to-exceed price of ${Number(inv.nte).toFixed(2)}.` };
 

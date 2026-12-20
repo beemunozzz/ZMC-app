@@ -51,10 +51,26 @@ export type Invoice = {
   rating?: number | null;
   rating_comment?: string;
   rated_at?: string | null;
+  /** The invoice's own rates (true on invoices made since Dec 20; older ones read their job's rates). */
+  rates_saved?: boolean;
+  rate_override?: number | null;
+  truck_rate?: number | null;
+  flat_price?: number | null;
+  deal?: import("./pricing").Deal | null;
 };
 
+/** The rates an invoice is billed at: its own when saved, else its job's (older invoices). */
+export function invoiceRates(
+  inv: Pick<Invoice, "rates_saved" | "rate_override" | "truck_rate" | "flat_price" | "deal">,
+  job: { rate_override?: number | null; truck_rate?: number | null; flat_price?: number | null; deal?: import("./pricing").Deal | null } | null | undefined,
+) {
+  const src = inv.rates_saved ? inv : (job ?? {});
+  const flat = src.flat_price != null && Number(src.flat_price) > 0 ? Number(src.flat_price) : null;
+  return { rate_override: src.rate_override ?? null, truck_rate: src.truck_rate ?? null, flat_price: flat, deal: src.deal ?? null };
+}
+
 export const INVOICE_COLUMNS =
-  "id, job_id, customer_name, customer_phone, hours, movers, truck, miles_out, miles_between, miles_back, labor, trip, truck_charge, total, nte, signature, signed_name, signed_at, hours_verified_at, verified_hours, verified_movers, owner_edited_at, payment_method, paid_at, created_at, sent_at, share_token, rating, rating_comment, rated_at";
+  "id, job_id, customer_name, customer_phone, hours, movers, truck, miles_out, miles_between, miles_back, labor, trip, truck_charge, total, nte, signature, signed_name, signed_at, hours_verified_at, verified_hours, verified_movers, owner_edited_at, payment_method, paid_at, created_at, sent_at, share_token, rating, rating_comment, rated_at, rates_saved, rate_override, truck_rate, flat_price, deal";
 
 const amount = (n: number) => (Math.round(n * 100) / 100).toString();
 

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
 import { AddressInput } from "@/components/AddressInput";
 import { JOB_TYPES, TRUCKS, TRUCK_LABEL, TRUCK_SIZES, hasStairs, type Truck } from "@/lib/jobs";
-import { REFER_ITEMS, roundTo5, flatRate, fmtDuration, money, parseDrive, priceQuote, suggestedNte, type Prices } from "@/lib/pricing";
+import { DealFields } from "@/components/DealFields";
+import { findCustomerDeal } from "@/app/customers/actions";
+import { REFER_ITEMS, roundTo5, flatRate, discountLabel, giftLabel, hasSpecialRates, parseDeal, type Deal, fmtDuration, money, parseDrive, priceQuote, suggestedNte, type Prices } from "@/lib/pricing";
 import { truckCost, type OwnerCosts } from "@/lib/truck-cost";
 import { hourChoices, hoursLabel, moverChoices } from "@/lib/choices";
 import { estimateTrip } from "./estimate-actions";
@@ -80,6 +82,22 @@ export function QuoteForm({
     return "";
   });
   const [editRate, setEditRate] = useState(false);
+  // Special rates, free mover and discount.
+  const [deal, setDeal] = useState<Deal>(() => ({ ...parseDeal(quote?.deal), flat_gift: 0, flat_discount: 0 }));
+  const [savedDeal, setSavedDeal] = useState<Deal | null>(null);
+  const [dealMsg, setDealMsg] = useState("");
+  async function lookUpCustomer(phone: string) {
+    const found = await findCustomerDeal(phone);
+    setSavedDeal(found);
+    // A new quote for a returning customer with saved rates: fill them in.
+    if (found && !quote && !hasSpecialRates(deal)) {
+      setDeal((d) => ({ ...d, rate: found.rate, extra_rate: found.extra_rate, allin_rate: found.allin_rate, label: found.label }));
+      setDealMsg(`Special rates for this customer filled in${found.label ? ` (${found.label})` : ""}. See Price.`);
+    } else setDealMsg("");
+  }
+  useEffect(() => {
+    if (quote?.customer_phone) findCustomerDeal(quote.customer_phone).then(setSavedDeal);
+  }, [quote?.customer_phone]);
   const formRef = useRef<HTMLFormElement>(null);
   const [estimating, startEstimate] = useTransition();
   const [estMsg, setEstMsg] = useState<{ ok?: string; error?: string }>({});
@@ -129,7 +147,7 @@ export function QuoteForm({
 
   const driveOut = parseDrive(v.drive_out);
   const driveBack = parseDrive(v.drive_back);
-  const base = { ...v, rate_override: null, drive_out_min: driveOut, drive_back_min: driveBack };
+  const base = { ...v, rate_override: null, drive_out_min: driveOut, drive_back_min: driveBack, deal };
   const p0 = priceQuote(base, prices);
   const autoFollow0 = Number(v.miles_back) || 0;
   const tCost0 = p0.allIn ? truckCost(toChoices(tf, p0.truckMiles, autoFollow0), costs).total : 0;
@@ -138,7 +156,7 @@ export function QuoteForm({
     p0.allIn && atCost
       ? roundTo5(tCost0 / p0.hours)
       : p0.allIn && mode === "manual" && manual > 0
-        ? Math.max(0, manual - p0.movers * prices.rate)
+        ? Math.max(0, manual - p0.laborPerHour)
         : null;
   const fixedRate = !p0.allIn && mode === "manual" && manual > 0 ? manual : null;
   const inputs = { ...base, truck_rate: truckRate, rate_override: fixedRate };
@@ -173,6 +191,7 @@ export function QuoteForm({
       flat_price: isFlat ? flat.total : null,
       rate_override: fixedRate,
       truck_rate: truckRate,
+      deal: { ...deal, flat_gift: isFlat ? flat.gift : 0, flat_discount: isFlat ? flat.discount : 0 },
     },
     prices,
   );
@@ -197,6 +216,13 @@ export function QuoteForm({
     </div>
   );
 
+  const minusLine = (text: React.ReactNode, amount: number) => (
+    <div className="flex items-start justify-between gap-3 py-2 text-sm">
+      <span className="min-w-0 text-ok">{text}</span>
+      <span className="shrink-0 font-semibold tabular-nums text-ok">−{money(amount)}</span>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <form ref={formRef} action={action} className="flex flex-col gap-4">
@@ -211,7 +237,8 @@ export function QuoteForm({
             </label>
             <label className={label}>
               Phone
-              <input name="customer_phone" type="tel" inputMode="tel" defaultValue={quote?.customer_phone} className={input} autoComplete="off" />
+              <input name="customer_phone" type="tel" inputMode="tel" defaultValue={quote?.customer_phone} onBlur={(e) => lookUpCustomer(e.target.value)} className={input} autoComplete="off" />
+              {dealMsg && <span className="text-xs font-semibold text-primary">★ {dealMsg}</span>}
             </label>
             <label className={label}>
               How they heard about ZMC
@@ -417,12 +444,13 @@ export function QuoteForm({
           <div className="divide-y divide-line">
             {line(
               <>
-                {p.allIn ? `${p.movers} movers + our 26' truck` : `Labor · ${p.movers} movers × ${money(prices.rate)}`} · {money(p.hourlyRate)}/hr × {p.regularHours} hrs
+                {p.allIn ? `${p.movers} movers + our 26' truck` : `Labor · ${p.movers} movers${p.extraRate !== p.moverRate && p.movers > prices.allin_movers ? "" : ` × ${money(p.moverRate)}`}`} · {money(p.hourlyRate)}/hr × {p.regularHours} hrs
                 <span className="block text-xs text-muted">
                   {p.allIn
-                    ? `${p.far ? `Far pickup (${prices.far_miles}+ mi)` : "Local"} all-inclusive${p.movers > prices.allin_movers ? `, incl. ${p.movers - prices.allin_movers} extra mover${p.movers - prices.allin_movers > 1 ? "s" : ""} at ${money(prices.rate)}/hr` : ""}. Gas and mileage included.`
+                    ? `${p.far ? `Far pickup (${prices.far_miles}+ mi)` : "Local"} all-inclusive${p.movers > prices.allin_movers ? `, incl. ${p.movers - prices.allin_movers} extra mover${p.movers - prices.allin_movers > 1 ? "s" : ""} at ${money(p.extraRate)}/hr` : ""}. Gas and mileage included.`
                     : "Customer provides the truck."}
                   {Number(v.est_hours) < prices.min_hours && ` ${prices.min_hours}-hour minimum.`}
+                  {hasSpecialRates(deal) && ` ★ Special rates${deal.label ? `: ${deal.label}` : ""}.`}
                   {p.adjusted &&
                     ` ${mode === "atCost" ? "Truck at cost" : "Your rate"} for this quote (standard ${money(p.standardRate)}/hr).`}
                 </span>
@@ -494,13 +522,16 @@ export function QuoteForm({
                 Travel time · {fmtDuration(p.travelHours)} to and from the shop
                 <span className="block text-xs text-muted">
                   {p.travelPerMover
-                    ? `+${p.travelPerMover} hr per mover × ${p.movers} × ${money(prices.rate)}`
+                    ? `+${p.travelPerMover} hr per mover × ${money(p.laborPerHour)}/hr for the crew`
                     : `Free under ${prices.travel_free_hours} hours total`}
                 </span>
               </>,
               p.travel,
             )}
+            {!isFlat && p.gift > 0 && minusLine(giftLabel(p.freeMovers), p.gift)}
+            {!isFlat && p.discount > 0 && minusLine(discountLabel(deal), p.discount)}
           </div>
+          <DealFields deal={deal} onChange={setDeal} prices={prices} movers={p.movers} saved={savedDeal} showSaveForCustomer />
 
           {p.longDay && (
             <p className="rounded-xl bg-warn/12 px-3 py-2 text-sm text-warn">
@@ -543,7 +574,7 @@ export function QuoteForm({
             <summary className="cursor-pointer font-semibold text-primary">How the flat rate is worked out</summary>
             <div className="mt-2 flex flex-col gap-1 tabular-nums text-ink">
               <p>
-                {fmtDuration(flat.dayHours)} × {flat.movers} movers × {money(prices.rate)} = {money(flat.labor)}
+                {fmtDuration(flat.dayHours)} × {money(p.laborPerHour)}/hr for {flat.movers} movers = {money(flat.labor)}
               </p>
               {flat.bonus > 0 && (
                 <p>
@@ -555,7 +586,10 @@ export function QuoteForm({
               </p>
               {flat.truck > 0 && <p>+ our truck at cost (estimate, no margin) {money(flat.truck)}</p>}
               {flat.supplies > 0 && <p>+ materials and crew water at cost {money(flat.supplies)}</p>}
-              <p>→ rounded up to {money(flat.total)}</p>
+              <p>→ rounded up to {money(flat.listTotal)}</p>
+              {flat.gift > 0 && <p>− {giftLabel(p.freeMovers).toLowerCase()} {money(flat.gift)}</p>}
+              {flat.discount > 0 && <p>− {discountLabel(deal).toLowerCase()} {money(flat.discount)}</p>}
+              {(flat.gift > 0 || flat.discount > 0) && <p>→ flat rate {money(flat.total)}</p>}
               <p className="text-xs text-muted">Only you see this breakdown. The customer just sees the flat price.</p>
             </div>
           </details>

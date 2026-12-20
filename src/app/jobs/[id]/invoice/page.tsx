@@ -10,6 +10,7 @@ import { JOB_COLUMNS, jobCrew, type Job } from "@/lib/jobs";
 import { getClockInEnabled, getPrices } from "@/lib/settings";
 import { TIME_COLUMNS, entryHours, roundUpQuarter, type TimeEntry } from "@/lib/time";
 import { InvoiceForm } from "./InvoiceForm";
+import { parseDeal, type Deal } from "@/lib/pricing";
 
 export default function NewInvoicePage({ params }: PageProps<"/jobs/[id]/invoice">) {
   return (
@@ -35,7 +36,7 @@ async function NewInvoice({ params }: Pick<PageProps<"/jobs/[id]/invoice">, "par
   if (existing) redirect(`/invoices/${existing.id}`);
 
   // Miles were copied from the quote when the job was booked (empty if typed in by hand).
-  const { data: miles } = await supabase.from("jobs").select("miles_out, miles_between, miles_back, drive_min, drive_back_min, flat_price, rate_override, truck_rate").eq("id", id).maybeSingle();
+  const { data: miles } = await supabase.from("jobs").select("miles_out, miles_between, miles_back, drive_min, drive_back_min, flat_price, rate_override, truck_rate, deal").eq("id", id).maybeSingle();
   const m = (miles ?? {}) as {
     miles_out?: number | null;
     miles_between?: number | null;
@@ -45,6 +46,7 @@ async function NewInvoice({ params }: Pick<PageProps<"/jobs/[id]/invoice">, "par
     flat_price?: number | null;
     rate_override?: number | null;
     truck_rate?: number | null;
+    deal?: Deal | null;
   };
   const prices = await getPrices(supabase);
   const str = (x: number | null | undefined) => (x == null ? "" : String(x));
@@ -99,6 +101,8 @@ async function NewInvoice({ params }: Pick<PageProps<"/jobs/[id]/invoice">, "par
             flatPrice: m.flat_price != null ? Number(m.flat_price) : null,
             rateOverride: m.rate_override != null ? Number(m.rate_override) : null,
             truckRate: m.truck_rate != null ? Number(m.truck_rate) : null,
+            deal: parseDeal(m.deal),
+            isOwner,
             nte: job.nte != null ? Number(job.nte) : null,
           }}
         />

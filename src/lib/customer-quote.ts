@@ -2,7 +2,7 @@
 // It must NEVER include our costs (truck cost, materials, margin, profit). Safe on the server and the phone.
 import { houseLine } from "./jobs";
 import { customerStops, type CustomerStop } from "./customer-route";
-import { priceQuote, REFER_ITEMS, type Prices } from "./pricing";
+import { dealLines, priceQuote, REFER_ITEMS, type Prices } from "./pricing";
 import type { Quote } from "./quotes";
 
 export type CustomerView = {
@@ -39,6 +39,8 @@ export type CustomerView = {
   total: number;
   nte: number;
   flat_price: number | null;
+  /** A free mover and/or a discount, shown as "minus" lines above the total (amounts are positive). */
+  deal_lines?: { label: string; amount: number }[];
   refer: boolean;
   business_phone: string;
   /** Zach's short cancellation policy (blank = not shown). */
@@ -87,6 +89,7 @@ export function buildCustomerView(q: Quote, s: Prices, today: string): CustomerV
     total: flat ?? p.total,
     nte: Number(q.nte) || flat || p.total,
     flat_price: flat,
+    deal_lines: dealLines(q, p, !!flat),
     refer: REFER_ITEMS.test(q.heavy_items),
     business_phone: s.business_phone,
     cancellation_policy: s.cancellation_policy || "",

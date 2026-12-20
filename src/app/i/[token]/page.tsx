@@ -229,6 +229,12 @@ async function CustomerInvoice({ params }: { params: Promise<{ token: string }> 
                   )}
                 </>
               )}
+              {(v.deal_lines ?? []).map((l) => (
+                <tr key={l.label}>
+                  <td>{l.label}</td>
+                  <td className="amt">−{usd(l.amount)}</td>
+                </tr>
+              ))}
               <tr className="total">
                 <td>
                   <span className="display">{paid ? "Total paid" : "Total due"}</span>

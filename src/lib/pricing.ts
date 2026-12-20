@@ -90,7 +90,52 @@ export type QuoteInputs = {
   rate_override?: number | string | null;
   /** Truck at cost: the truck's share per hour. Rate = movers x labor rate + this (follows the number of movers). */
   truck_rate?: number | string | null;
+  /** Special rates, a free mover and a discount (see Deal). */
+  deal?: Deal | null;
 };
+
+/**
+ * A customer's deal on one quote / job / invoice (saved as a copy, so later price changes don't touch it):
+ * - Special rates (returning customers keep their old rates): rate per mover, the rate for each mover past
+ *   the 2nd, and the all-inclusive rate with our truck. Blank = the normal price.
+ * - Free movers: extra movers we bring at no charge. Shown to the customer as a "no charge" line.
+ * - Discount: $ off or % off, with a reason. Shown to the customer as its own line.
+ */
+export type Deal = {
+  rate?: number | null;
+  extra_rate?: number | null;
+  allin_rate?: number | null;
+  /** e.g. "Returning customer: 2024 rates" */
+  label?: string;
+  free_movers?: number;
+  discount_kind?: "$" | "%";
+  discount_value?: number;
+  discount_reason?: string;
+  /** Flat-rate quotes only: what the free mover and the discount took off (the flat price is already after them). */
+  flat_gift?: number;
+  flat_discount?: number;
+};
+
+/** Read a deal from a saved row (anything missing = no deal). */
+export function parseDeal(raw: unknown): Deal {
+  const d = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const n = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : null);
+  return {
+    rate: n(d.rate),
+    extra_rate: n(d.extra_rate),
+    allin_rate: n(d.allin_rate),
+    label: typeof d.label === "string" ? d.label.slice(0, 80) : "",
+    free_movers: Math.min(5, Math.max(0, Math.round(Number(d.free_movers) || 0))),
+    discount_kind: d.discount_kind === "%" ? "%" : "$",
+    discount_value: n(d.discount_value) ?? 0,
+    discount_reason: typeof d.discount_reason === "string" ? d.discount_reason.slice(0, 80) : "",
+    flat_gift: n(d.flat_gift) ?? 0,
+    flat_discount: n(d.flat_discount) ?? 0,
+  };
+}
+
+/** True when the deal has special rates. */
+export const hasSpecialRates = (d?: Deal | null) => !!d && !!(d.rate || d.extra_rate || d.allin_rate);
 
 /** Hourly rates are rounded to the nearest $5. */
 export const roundTo5 = (n: number) => Math.round(n / 5) * 5;
@@ -110,26 +155,34 @@ export function travelHoursPerMover(travelHours: number, s: Prices) {
 
 /** Hourly price. `extraHours` adds hours on the clock (used for the not-to-exceed cushion). */
 export function priceQuote(q: QuoteInputs, s: Prices, extraHours = 0) {
+  const deal = q.deal ? parseDeal(q.deal) : null;
   const movers = Math.max(s.min_movers, Math.round(num(q.movers)) || s.min_movers);
   const hours = Math.max(s.min_hours, num(q.est_hours) + extraHours);
   const allIn = q.truck === "ours"; // "theirs" and "none" are labor only
   const far = allIn && num(q.miles_out) >= s.far_miles;
 
+  // Labor per mover per hour: the normal rate, or the customer's special rates.
+  const moverRate = deal?.rate || s.rate;
+  const extraRate = deal?.extra_rate || moverRate;
+  const included = Math.min(movers, s.allin_movers);
+  /** The crew's labor per hour (no truck). */
+  const laborPerHour = included * moverRate + Math.max(0, movers - s.allin_movers) * extraRate;
+
   // The hourly rate for the whole crew.
-  const baseRate = far ? s.allin_far_rate : s.allin_rate;
+  const baseRate = deal?.allin_rate || (far ? s.allin_far_rate : s.allin_rate);
   const extraMovers = allIn ? Math.max(0, movers - s.allin_movers) : 0;
-  const standardRate = allIn ? baseRate + extraMovers * s.rate : movers * s.rate;
+  const standardRate = allIn ? baseRate + extraMovers * extraRate : laborPerHour;
   const truckRate = allIn ? num(q.truck_rate) : 0;
   const override = num(q.rate_override);
-  const hourlyRate = truckRate > 0 ? movers * s.rate + truckRate : override > 0 ? override : standardRate;
+  const hourlyRate = truckRate > 0 ? laborPerHour + truckRate : override > 0 ? override : standardRate;
   const adjusted = hourlyRate !== standardRate;
   /** The part of an all-inclusive hour that pays for the truck (customer side). */
-  const truckPerHour = allIn ? Math.max(0, hourlyRate - movers * s.rate) : 0;
+  const truckPerHour = allIn ? Math.max(0, hourlyRate - laborPerHour) : 0;
 
   // Overtime: billed hours past long_day_hours pay ot_multiplier on the labor part.
   const regularHours = Math.min(hours, s.long_day_hours);
   const otHours = Math.max(0, hours - s.long_day_hours);
-  const otRate = hourlyRate + (s.ot_multiplier - 1) * movers * s.rate;
+  const otRate = hourlyRate + (s.ot_multiplier - 1) * laborPerHour;
   const clock = round2(hourlyRate * regularHours + otRate * otHours);
 
   // Travel time to and from the shop.
@@ -137,20 +190,30 @@ export function priceQuote(q: QuoteInputs, s: Prices, extraHours = 0) {
   const driveBack = num(q.drive_back_min);
   const travelHours = round2((driveOut + driveBack) / 60);
   const travelPerMover = travelHoursPerMover(travelHours, s);
-  const travel = round2(travelPerMover * movers * s.rate);
+  const travel = round2(travelPerMover * laborPerHour);
 
   const dayHours = round2(hours + travelHours);
   const longDay = dayHours > s.long_day_hours;
   // Materials and crew water are our expense: tracked on the owner's side, never charged to the customer.
   const supplies = s.materials + s.water;
-  const total = round2(clock + travel);
+  const subtotal = round2(clock + travel);
   const truckMiles = num(q.miles_out) + num(q.miles_between) + num(q.miles_back);
+
+  // Free movers: the last movers on the job, at no charge (their clock, overtime and travel).
+  const freeMovers = Math.min(deal?.free_movers ?? 0, movers - 1);
+  const freeRate = movers > s.allin_movers ? extraRate : moverRate;
+  const gift = round2(freeMovers * freeRate * (regularHours + otHours * s.ot_multiplier + travelPerMover));
+  const discount = dealDiscount(subtotal - gift, deal);
+  const total = round2(subtotal - gift - discount);
 
   return {
     movers,
     hours,
     allIn,
     far,
+    moverRate,
+    extraRate,
+    laborPerHour,
     hourlyRate,
     standardRate,
     adjusted,
@@ -165,6 +228,11 @@ export function priceQuote(q: QuoteInputs, s: Prices, extraHours = 0) {
     dayHours,
     longDay,
     supplies,
+    subtotal,
+    freeMovers,
+    freeRate,
+    gift,
+    discount,
     total,
     truckMiles,
     // Older names, still used by saved invoices: labor = time on the clock, trip = travel, truck = 0 (included).
@@ -173,6 +241,35 @@ export function priceQuote(q: QuoteInputs, s: Prices, extraHours = 0) {
     truck: 0,
   };
 }
+
+/** The discount in dollars on an amount ($ off, or % off), never more than the amount. */
+export function dealDiscount(amount: number, deal?: Deal | null) {
+  const v = deal?.discount_value ?? 0;
+  if (!deal || v <= 0 || amount <= 0) return 0;
+  return round2(Math.min(amount, deal.discount_kind === "%" ? (amount * Math.min(v, 100)) / 100 : v));
+}
+
+/** "Discount (Military, 10%)" */
+export function discountLabel(deal?: Deal | null) {
+  if (!deal) return "Discount";
+  const bits = [deal.discount_reason?.trim(), deal.discount_kind === "%" ? `${deal.discount_value}%` : ""].filter(Boolean);
+  return `Discount${bits.length ? ` (${bits.join(", ")})` : ""}`;
+}
+
+/** The customer's "minus" lines: a free mover and a discount (flat prices use the amounts saved with the deal). */
+export function dealLines(q: { deal?: Deal | null }, p: { gift: number; discount: number; freeMovers: number }, flat: boolean) {
+  const d = q.deal ? parseDeal(q.deal) : null;
+  if (!d) return [];
+  const gift = flat ? (d.flat_gift ?? 0) : p.gift;
+  const off = flat ? (d.flat_discount ?? 0) : p.discount;
+  return [
+    ...(gift > 0 ? [{ label: giftLabel(Math.max(1, d.free_movers ?? 1)), amount: gift }] : []),
+    ...(off > 0 ? [{ label: discountLabel(d), amount: off }] : []),
+  ];
+}
+
+/** "Extra mover, no charge today" */
+export const giftLabel = (n: number) => (n > 1 ? `${n} extra movers, no charge today` : "Extra mover, no charge today");
 
 /** Estimate plus the cushion hours, rounded up to the next $10. */
 export function suggestedNte(q: QuoteInputs, s: Prices) {
@@ -185,15 +282,20 @@ export function suggestedNte(q: QuoteInputs, s: Prices) {
  */
 export function flatRate(q: QuoteInputs, s: Prices, truckCost: number, margin: number) {
   const p = priceQuote(q, s);
-  const labor = round2(p.dayHours * p.movers * s.rate);
+  const labor = round2(p.dayHours * p.laborPerHour);
   const bonus = p.longDay ? p.movers * s.long_day_bonus : 0;
   const truck = p.allIn ? truckCost : 0;
   const supplies = p.supplies;
   const subtotal = round2(labor + bonus + truck + supplies);
   // The margin is on labor only: the truck is passed through at cost.
   const marginAmount = round2((labor + bonus) * margin);
-  const total = Math.ceil((subtotal + marginAmount) / 10) * 10;
-  return { dayHours: p.dayHours, movers: p.movers, labor, bonus, truck, supplies, subtotal, margin, marginAmount, total };
+  const listTotal = Math.ceil((subtotal + marginAmount) / 10) * 10;
+  // A free mover takes off his share of the labor (day hours, bonus and margin); then the discount.
+  // (rounded down to $10, so the flat price stays a round number)
+  const gift = p.freeMovers ? Math.floor((p.freeMovers * (p.dayHours * p.freeRate + (p.longDay ? s.long_day_bonus : 0)) * (1 + margin)) / 10) * 10 : 0;
+  const discount = dealDiscount(listTotal - gift, q.deal ? parseDeal(q.deal) : null);
+  const total = round2(listTotal - gift - discount);
+  return { dayHours: p.dayHours, movers: p.movers, labor, bonus, truck, supplies, subtotal, margin, marginAmount, listTotal, gift, discount, total };
 }
 
 export const money = (n: number) =>
@@ -226,6 +328,13 @@ export const REFER_ITEMS = /piano|hot ?tub|jacuzzi|spa tub/i;
  */
 export function priceInvoice(q: QuoteInputs, s: Prices, flatPrice?: number | null) {
   const p = priceQuote(q, s);
-  if (flatPrice != null && flatPrice > 0) return { ...p, supplies: 0, clock: flatPrice, labor: flatPrice, travel: 0, trip: 0, total: flatPrice, flat: true as const };
-  return { ...p, supplies: 0, total: round2(p.clock + p.travel), flat: false as const };
+  if (flatPrice != null && flatPrice > 0) {
+    // The flat price is already after the free mover and the discount; their amounts are kept for the lines.
+    const d = q.deal ? parseDeal(q.deal) : null;
+    const gift = d?.flat_gift ?? 0;
+    const discount = d?.flat_discount ?? 0;
+    const list = round2(flatPrice + gift + discount);
+    return { ...p, supplies: 0, clock: list, labor: list, travel: 0, trip: 0, subtotal: list, gift, discount, total: flatPrice, flat: true as const };
+  }
+  return { ...p, supplies: 0, flat: false as const };
 }

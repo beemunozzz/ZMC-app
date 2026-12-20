@@ -8,7 +8,7 @@ import { PageLoading } from "@/components/PageLoading";
 import { roleLabel, requireMember } from "@/lib/crew";
 import { fmtDayLong } from "@/lib/dates";
 import { INVOICE_COLUMNS, PAY_LABEL, PAY_METHODS, payLink, type Invoice, type PayMethod } from "@/lib/invoices";
-import { money, type Prices } from "@/lib/pricing";
+import { discountLabel, giftLabel, money, parseDeal, type Prices } from "@/lib/pricing";
 import { getPrices } from "@/lib/settings";
 import { changeMethod, markPaid } from "../actions";
 import { CopyButton } from "./CopyButton";
@@ -207,6 +207,19 @@ async function InvoiceView({ params, searchParams }: Pick<PageProps<"/invoices/[
             {Number(inv.trip) > 0 && row(<>Travel time to and from the shop</>, inv.trip)}
             {/* Invoices made before the Dec 2026 prices had a separate truck charge. */}
             {Number(inv.truck_charge) > 0 && row(<>Truck · {truckMiles} mi</>, inv.truck_charge)}
+            {(() => {
+              // A free mover and/or a discount: what was taken off the charges above.
+              const off = Math.round((Number(inv.labor) + Number(inv.trip) + Number(inv.truck_charge) - Number(inv.total)) * 100) / 100;
+              if (off < 0.01) return null;
+              const d = parseDeal(inv.deal);
+              const what = [d.free_movers ? giftLabel(d.free_movers) : "", d.discount_value ? discountLabel(d) : ""].filter(Boolean).join(" + ") || "Discount";
+              return (
+                <div className="flex items-start justify-between gap-3 py-2 text-sm">
+                  <span className="min-w-0 text-ok">{what}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-ok">−{money(off)}</span>
+                </div>
+              );
+            })()}
           </div>
           <div className="flex items-baseline justify-between border-t-2 border-ink pt-2">
             <span className="font-display text-xl font-extrabold uppercase text-ink">Total</span>
