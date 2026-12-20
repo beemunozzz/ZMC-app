@@ -25,9 +25,9 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Checks the signed login token here (and refreshes it when it's old) without a trip to Supabase each time.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ?? null;
 
   const path = request.nextUrl.pathname;
   const isLoginPage = path.startsWith("/login");

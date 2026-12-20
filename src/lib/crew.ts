@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -51,12 +52,15 @@ function readOnly(supabase: SupabaseClient): SupabaseClient {
  * The signed-in person's crew record. Sends them to the login page if they aren't signed in.
  * For the developer, "me" can be someone else they're previewing (read-only), and `realMe` is them.
  */
-export async function requireMember() {
+/**
+ * Who's logged in (and their crew record). Once per page load: React's cache() shares the answer between the
+ * page and its parts. The login is checked from the signed login token on our server (no extra trip to Supabase).
+ */
+export const requireMember = cache(async () => {
   await connection(); // always fresh: these pages depend on who's logged in and today's date
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   if (!user) redirect("/login");
 
   const { data } = await supabase.from("crew_members").select(MEMBER_COLUMNS).eq("user_id", user.id).maybeSingle<CrewMember>();
@@ -70,4 +74,4 @@ export async function requireMember() {
     }
   }
   return { supabase, user, me: realMe, realMe, previewing: false };
-}
+});
