@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ROLE_LABEL, type Role } from "@/lib/crew-types";
 import { StopsEditor } from "@/components/StopsEditor";
 import { HouseFields } from "@/components/HouseFields";
+import { NewJobPhotos } from "@/components/NewJobPhotos";
 import { AddressInput } from "@/components/AddressInput";
 import { JOB_TYPES, STATUS, TRUCKS, TRUCK_LABEL, TRUCK_SIZES, type Job, type Truck, hasStairs } from "@/lib/jobs";
 import { REFER_ITEMS } from "@/lib/pricing";
@@ -24,7 +25,7 @@ const heading = "font-display text-lg font-extrabold uppercase text-ink";
 
 export type CrewAvailabilityData = { timeOff: TimeOff[]; jobs: JobSlot[]; regular?: Record<string, Week> };
 
-export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: CrewOption[]; defaultDate: string; avail?: CrewAvailabilityData }) {
+export function JobForm({ job, crew, defaultDate, avail, newId }: { job?: Job; crew: CrewOption[]; defaultDate: string; avail?: CrewAvailabilityData; newId?: string }) {
   const [when, setWhen] = useState({
     date: job?.job_date ?? defaultDate,
     start: job?.start_time?.slice(0, 5) ?? "08:00",
@@ -53,6 +54,7 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
     <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-4">
         {job && <input type="hidden" name="id" value={job.id} />}
+        {!job && newId && <input type="hidden" name="new_id" value={newId} />}
 
         {/* 1. Date and start time */}
         <section className={section}>
@@ -300,6 +302,11 @@ export function JobForm({ job, crew, defaultDate, avail }: { job?: Job; crew: Cr
             <p className="rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">
               ⚠ ZMC doesn&apos;t move pianos or hot tubs. Refer the customer to a partner mover for that item.
             </p>
+          )}
+          {!job && newId ? (
+            <NewJobPhotos jobId={newId} />
+          ) : (
+            <p className="text-sm text-muted">Photos: add or see them on the job&apos;s page, in the Photos section.</p>
           )}
           <label className={label}>
             Notes for the crew

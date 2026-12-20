@@ -101,9 +101,23 @@ export async function saveJob(_: JobFormState, form: FormData): Promise<JobFormS
     if (onJob.length) q = q.not("crew_id", "in", `(${onJob.join(",")})`);
     await q;
   } else {
-    const { data, error } = await supabase.from("jobs").insert(row).select("id").single();
+    // A new job's id is made when the form opens, so photos can upload before it's saved.
+    const newId = text(form, "new_id", 40);
+    const { data, error } = await supabase
+      .from("jobs")
+      .insert({ ...row, ...(UUID.test(newId) ? { id: newId } : {}) } as typeof row)
+      .select("id")
+      .single();
     if (error) return { error: `Couldn't save: ${error.message}` };
     savedId = data.id;
+    const paths = form.getAll("photo_path").map(String);
+    const kinds = form.getAll("photo_kind").map(String);
+    const notes = form.getAll("photo_note").map(String);
+    const photos = paths
+      .map((path, i) => ({ job_id: savedId, crew_id: me.id, path, kind: kinds[i] === "prejob" ? "prejob" : "items", note: (notes[i] ?? "").trim().slice(0, 300) }))
+      .filter((p) => new RegExp(`^${savedId}/[0-9a-f-]{36}\\.jpg$`, "i").test(p.path))
+      .slice(0, 20);
+    if (photos.length) await supabase.from("job_photos").insert(photos);
   }
 
   // Phone notifications (best-effort; never blocks saving).

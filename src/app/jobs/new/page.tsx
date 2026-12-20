@@ -28,7 +28,7 @@ async function NewJob({ searchParams }: Pick<PageProps<"/jobs/new">, "searchPara
     <div className="flex flex-1 flex-col">
       <AppHeader title="New job" isOwner name={me.full_name} roleLabel={roleLabel(me)} />
       <main className="mx-auto w-full max-w-3xl px-4 pt-4">
-        <JobForm crew={(data ?? []) as { id: string; full_name: string; role: Role }[]} defaultDate={date} avail={avail} />
+        <JobForm crew={(data ?? []) as { id: string; full_name: string; role: Role }[]} defaultDate={date} avail={avail} newId={crypto.randomUUID()} />
       </main>
     </div>
   );
