@@ -2,6 +2,8 @@
 
 ## Done
 
+- **Job photos (Dec 20, setup step 35).** Job page → **Photos** (under the job details): **Add photos** (several at once, from the camera or the photo library), labeled **Items** (photos the customer sent; the default), **Before**, **Damage** (note required; tells Zach; crew can't delete it) or **After**, with an optional note. Tap a photo to see it full screen. Only Zach and the crew on that job can see them (tested in the database); never shown to customers. Photos are shrunk on the phone (about 1600 px) before uploading; free storage holds about 3,000. The photos part of step 17 moved to step 35; the rest of step 17 (reviews, website form) still waits on Zach. Next: photos on quotes, copied to the job on Book it.
+
 - **Job details, Dec 20 (setup steps 32–34).** Property types: Storage unit, Office / business, Assisted living, each with its own boxes; apartments and condos get Apt #, floor and elevator; Gated = Yes opens a Gate code box (crew only). **Stops in between** on jobs and quotes (+ Add a stop, pick up or drop off, move up/down), shown on the job page, the crew's Today card, schedule cards ("+1 stop"), the customer's estimate and invoice, and counted in "Fill in from Zach's address". New job types: Load only, Unload only, Item pickup / delivery. Truck: ZMC / Customer / **No truck** (Same property picks it), plus an optional truck size. The "3rd mover" tip now covers any stairs (upper floor without an elevator, upstairs storage). Open question for Zach: price for a pickup truck or van instead of the 26' box truck.
 
 - **Clean start (Nov 30).** At Brandon's request, all practice jobs, quotes and invoices were deleted (32 / 10 / 8). Crew, pay, My info, schedules, prices and settings kept. The schedule, Quotes, Customers and Reports are empty, ready for Zach's real jobs.
@@ -226,7 +228,7 @@
 
 - Built (setup step 0021): **Send to customer.** On a saved quote (with a move date and not-to-exceed), "Create customer link" freezes the customer's numbers and makes a private link (good for 14 days) plus a ready-to-send text (Copy / Text it / Open). The customer's page (`/q/...`) is the approved estimate design: **Save as PDF** (one Letter page), **sign with a finger + name + date**, tick "I accept", **Confirm and book**: the quote turns Booked, the job goes on the schedule with no crew yet, and Zach gets a notification (once notification keys are set up). Our costs and "Our side" are never on it.
 
-## Waiting on Zach: photos, reviews, website booking (setup step 0017)
+## Waiting on Zach: reviews, website booking (setup step 0017; photos are done, step 35)
 The database step is written (`supabase/migrations/0017_photos_reviews_booking.sql`) but **not applied yet**. When Zach says go, tell Claude "go ahead" and approve the Supabase prompt within about a minute.
 
 **1. Job photos and damage records**
