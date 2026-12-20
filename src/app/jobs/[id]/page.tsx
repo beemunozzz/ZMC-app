@@ -26,6 +26,7 @@ import { jobForecast, jobOutlook, jobTemps, stocktonForecast, stocktonOutlook } 
 import { WX_EMOJI, WX_LABEL } from "@/lib/weather-kinds";
 import { jobWxOrSaved, saveJobsWx } from "@/lib/weather-saved";
 import { getPrices } from "@/lib/settings";
+import { ThankYouText } from "@/components/ThankYouText";
 import { bookingText, confirmText, reminderText } from "@/lib/texts";
 import { ConfirmLink } from "@/components/ConfirmLink";
 import { markCustomerConfirmed } from "@/app/jobs/actions";
@@ -82,7 +83,9 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
   const isLead = job.lead_id === me.id;
   const photos = await loadJobPhotos(supabase, job.id);
   const canText = (isOwner || isLead) && job.status !== "canceled" && job.status !== "done";
-  const prices = canText ? await getPrices(supabase) : null;
+  // After the job (from move day on): anyone on the job, or Zach, can text the thank-you + review link.
+  const canThank = !previewing && job.status !== "canceled" && (isOwner || people.includes(me.id)) && job.job_date <= todayISO() && !!job.customer_phone;
+  const prices = canText || canThank ? await getPrices(supabase) : null;
   const { data: sentRow } = isOwner
     ? await supabase.from("jobs").select("reminder_sent_at").eq("id", job.id).maybeSingle()
     : { data: null };
@@ -335,6 +338,18 @@ async function JobDetails({ params, searchParams }: Pick<PageProps<"/jobs/[id]">
               </form>
             )}
           </section>
+        )}
+
+        {canThank && prices && (
+          <ThankYouText
+            jobId={job.id}
+            phone={job.customer_phone}
+            customerName={job.customer_name}
+            senderName={me.full_name}
+            reviewUrl={prices.review_url}
+            sentAt={job.thanked_at ?? null}
+            isOwner={isOwner}
+          />
         )}
 
         {onJob && <CantMakeIt jobId={job.id} jobLabel={`${fmtDay(job.job_date)} · ${job.customer_name}`} zachPhone={zachPhone} open={myCover ? { id: myCover.id, reason: myCover.reason } : null} />}

@@ -98,10 +98,11 @@ export type Job = {
   loaded_at?: string | null;
   at_dropoff_at?: string | null;
   done_at?: string | null;
+  thanked_at?: string | null;
 };
 
 export const JOB_COLUMNS =
-  "id, job_date, start_time, est_hours, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, customer_name, customer_phone, job_type, truck, truck_size, deal, status, movers_needed, lead_id, crew_ids, heavy_items, notes, nte, quote_id, meet_at, drive_min, miles_out, load_extra, truck_reserved_at, wx_saved, confirm7_sent_at, confirm2_sent_at, arrived_at, loaded_at, at_dropoff_at, done_at";
+  "id, job_date, start_time, est_hours, pickup_address, pickup_house, dropoff_address, dropoff_house, stops, customer_name, customer_phone, job_type, truck, truck_size, deal, status, movers_needed, lead_id, crew_ids, heavy_items, notes, nte, quote_id, meet_at, drive_min, miles_out, load_extra, truck_reserved_at, wx_saved, confirm7_sent_at, confirm2_sent_at, arrived_at, loaded_at, at_dropoff_at, done_at, thanked_at";
 
 export const JOB_TYPES = [
   "Full move",

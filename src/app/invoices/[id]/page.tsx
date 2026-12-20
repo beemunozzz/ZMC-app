@@ -15,6 +15,7 @@ import { CopyButton } from "./CopyButton";
 import { EditHours } from "./EditHours";
 import { JobProfit } from "./JobProfit";
 import { SendInvoice } from "./SendInvoice";
+import { ThankYouText } from "@/components/ThankYouText";
 
 export default function InvoicePage({ params, searchParams }: PageProps<"/invoices/[id]">) {
   return (
@@ -118,7 +119,7 @@ async function InvoiceView({ params, searchParams }: Pick<PageProps<"/invoices/[
   if (!data) notFound();
   const inv = data as Invoice;
   const [{ data: job }, prices] = await Promise.all([
-    supabase.from("jobs").select("id, job_date, job_type, pickup_address, dropoff_address").eq("id", inv.job_id).maybeSingle(),
+    supabase.from("jobs").select("id, job_date, job_type, pickup_address, dropoff_address, thanked_at").eq("id", inv.job_id).maybeSingle(),
     getPrices(supabase),
   ]);
   const jobDate = (job?.job_date as string) ?? inv.created_at.slice(0, 10);
@@ -275,6 +276,18 @@ async function InvoiceView({ params, searchParams }: Pick<PageProps<"/invoices/[
         {isOwner && <EditHours id={inv.id} hours={Number(inv.hours)} movers={inv.movers} />}
 
         <SendInvoice invoiceId={inv.id} phone={inv.customer_phone} sentAt={inv.sent_at ?? null} />
+
+        {job && inv.customer_phone && (
+          <ThankYouText
+            jobId={job.id as string}
+            phone={inv.customer_phone}
+            customerName={inv.customer_name}
+            senderName={me.full_name}
+            reviewUrl={prices.review_url}
+            sentAt={(job.thanked_at as string | null) ?? null}
+            isOwner={isOwner}
+          />
+        )}
 
         {paid && isOwner && (
           <form action={markPaid} className="pb-4">

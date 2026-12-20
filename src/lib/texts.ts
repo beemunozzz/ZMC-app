@@ -60,3 +60,16 @@ export function onMyWayText(customerName: string, senderName: string, driveMinut
     `Hi ${firstName(customerName)}, this is ${from} with Zachery's Moving Co. We're on our way and expect to arrive around ${fmtMinutes(eta)}. See you soon!`
   );
 }
+
+/** After the job: thank the customer and ask for a Google review (the link is Zach's, from ☰ → Prices). */
+export function thankYouText(customerName: string, senderName: string, reviewUrl: string) {
+  const from = senderName.trim().split(/\s+/)[0];
+  return (
+    `Hi ${firstName(customerName)}, this is ${from} with Zachery's Moving Co. Thank you for choosing us for your move today! ` +
+    `We hope we gave you 5-star service. ` +
+    (reviewUrl
+      ? `If you have a minute, a Google review would mean a lot to our small business: ${reviewUrl} `
+      : `If you have a minute, a Google review would mean a lot to our small business. `) +
+    `Thank you again, and enjoy your new place!`
+  );
+}

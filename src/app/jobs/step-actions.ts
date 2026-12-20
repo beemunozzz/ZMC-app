@@ -15,3 +15,14 @@ export async function setJobStep(jobId: string, step: Step, on: boolean): Promis
   revalidatePath(`/jobs/${jobId}`);
   return {};
 }
+
+/** Anyone on the job (or Zach) tapped "Thank you + review": remember it so nobody sends it twice. */
+export async function markThanked(jobId: string): Promise<{ error?: string }> {
+  const { supabase, me } = await requireMember();
+  if (!me || !/^[0-9a-f-]{36}$/i.test(jobId)) return { error: "Job not found." };
+  const { data, error } = await supabase.rpc("mark_job_thanked", { p_job: jobId });
+  if (error) return { error: `Couldn't save: ${error.message}` };
+  if (data === "not_allowed") return { error: "Only the crew on this job or Zach can send this." };
+  revalidatePath(`/jobs/${jobId}`);
+  return {};
+}
