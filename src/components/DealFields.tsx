@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Switch } from "@/components/Toggle";
 import { hasSpecialRates, money, type Deal, type Prices } from "@/lib/pricing";
 
 const input =
@@ -34,7 +35,7 @@ export function DealFields({
   const set = (k: keyof Deal) => (e: React.ChangeEvent<HTMLInputElement>) =>
     onChange({ ...deal, [k]: k === "label" || k === "discount_reason" ? e.target.value : e.target.value === "" ? null : Number(e.target.value) });
   const free = deal.free_movers ?? 0;
-  const maxFree = Math.max(0, movers - 1);
+  const maxFree = Math.max(0, movers - prices.min_movers);
   const savedDiffers =
     saved && hasSpecialRates(saved) && (saved.rate !== deal.rate || saved.extra_rate !== deal.extra_rate || saved.allin_rate !== deal.allin_rate);
 
@@ -48,10 +49,9 @@ export function DealFields({
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-ink">Special rates</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={openRates}
+          <Switch
+            on={openRates}
+            label="Special rates"
             onClick={() => {
               const on = !openRates;
               setOpenRates(on);
@@ -59,11 +59,7 @@ export function DealFields({
                 onChange({ ...deal, rate: saved.rate, extra_rate: saved.extra_rate, allin_rate: saved.allin_rate, label: saved.label });
               if (!on) onChange({ ...deal, rate: null, extra_rate: null, allin_rate: null, label: "" });
             }}
-            className={`press relative h-7 w-12 shrink-0 rounded-full transition-colors ${openRates ? "bg-primary" : "bg-line"}`}
-          >
-            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${openRates ? "translate-x-[22px]" : "translate-x-0.5"}`} />
-            <span className="sr-only">Special rates</span>
-          </button>
+          />
         </div>
         {!openRates && (
           <p className="text-xs text-muted">
@@ -116,7 +112,9 @@ export function DealFields({
       <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
         <span className="min-w-0 text-sm">
           <span className="block font-semibold text-ink">Free extra mover</span>
-          <span className="block text-xs text-muted">Shows the customer a &quot;no charge today&quot; line.</span>
+          <span className="block text-xs text-muted">
+            {maxFree > 0 || free > 0 ? <>Shows the customer a &quot;no charge today&quot; line.</> : <>Set {prices.min_movers + 1}+ movers first.</>}
+          </span>
         </span>
         <span className="flex shrink-0 items-center gap-1">
           <button type="button" aria-label="One less free mover" disabled={free <= 0} onClick={() => onChange({ ...deal, free_movers: free - 1 })} className="press grid h-10 w-10 place-items-center rounded-lg border border-line text-lg text-ink disabled:opacity-40">

@@ -200,7 +200,7 @@ export function priceQuote(q: QuoteInputs, s: Prices, extraHours = 0) {
   const truckMiles = num(q.miles_out) + num(q.miles_between) + num(q.miles_back);
 
   // Free movers: the last movers on the job, at no charge (their clock, overtime and travel).
-  const freeMovers = Math.min(deal?.free_movers ?? 0, movers - 1);
+  const freeMovers = Math.max(0, Math.min(deal?.free_movers ?? 0, movers - s.min_movers)); // only extra movers can be free
   const freeRate = movers > s.allin_movers ? extraRate : moverRate;
   const gift = round2(freeMovers * freeRate * (regularHours + otHours * s.ot_multiplier + travelPerMover));
   const discount = dealDiscount(subtotal - gift, deal);

@@ -672,6 +672,7 @@ export function QuoteForm({
             hourlyRate={p.hourlyRate}
             standardRate={p.standardRate}
             truckPerHour={p.truckPerHour}
+            laborPerHour={p.laborPerHour}
             atCost={atCost}
             onAtCost={setAtCost}
           />

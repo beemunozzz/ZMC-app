@@ -81,6 +81,8 @@ export type SignedInfo = { name: string | null; signature: string | null; date: 
 
 function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
   const flat = v.pricing === "flat" && v.flat_price != null;
+  // A free mover or discount adds lines: keep the page to one by shortening the notes above them.
+  const dealRows = (v.deal_lines ?? []).length > 0;
   const ours = v.truck === "ours";
   const crew = `${v.movers} movers${ours ? ` + ${ourTruckName(v.truck_size)}` : ""}`;
   const route = customerRoute(v, "To be confirmed");
@@ -194,7 +196,7 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
                 <View style={{ flex: 1, paddingRight: 12 }}>
                   <Text>Estimated time on the clock: about {v.regular_hours} hours</Text>
                   <Text style={s.small}>
-                    {money0(v.hourly_rate)}/hr × {v.regular_hours} hrs. The clock starts when we arrive and stops when the last item is unloaded.
+                    {money0(v.hourly_rate)}/hr × {v.regular_hours} hrs.{dealRows ? "" : " The clock starts when we arrive and stops when the last item is unloaded."}
                   </Text>
                 </View>
                 <Text style={s.amt}>{usd(v.clock_amount)}</Text>
@@ -213,14 +215,14 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
               <View style={s.tr}>
                 <View style={{ flex: 1, paddingRight: 12 }}>
                   <Text>Travel to and from our shop: about {travel(v.travel_minutes)}</Text>
-                  <Text style={s.small}>{v.travel_amount ? "Travel time charge." : `No charge for under ${v.travel_free_hours} hours of travel.`}</Text>
+                  {dealRows ? null : <Text style={s.small}>{v.travel_amount ? "Travel time charge." : `No charge for under ${v.travel_free_hours} hours of travel.`}</Text>}
                 </View>
                 <Text style={s.amt}>{usd(v.travel_amount)}</Text>
               </View>
             </>
           )}
           {(v.deal_lines ?? []).map((l) => (
-            <View key={l.label} style={[s.tr, { paddingVertical: 4 }]}>
+            <View key={l.label} style={[s.tr, { paddingVertical: 2.5 }]}>
               <Text style={{ flex: 1 }}>{l.label}</Text>
               <Text style={s.amt}>-{usd(l.amount)}</Text>
             </View>
@@ -239,7 +241,7 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
         </View>
 
         {/* Billing and good to know */}
-        <View style={[s.row, { marginBottom: 8 }]}>
+        <View style={[s.row, { marginBottom: dealRows ? 5 : 8 }]}>
           <View style={{ flex: 1, marginRight: 14 }}>
             <Text style={[s.display, { fontSize: 12, marginBottom: 4 }]}>How billing works</Text>
             {flat ? (
@@ -266,7 +268,7 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
         </View>
 
         {/* Book */}
-        <View style={{ backgroundColor: C.paper, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <View style={{ backgroundColor: C.paper, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: dealRows ? 3 : 6 }}>
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={{ fontWeight: 700, fontSize: 11 }}>{signed ? "You're booked!" : "Ready to book?"}</Text>
             <Text style={s.muted}>
@@ -303,7 +305,7 @@ function Estimate({ v, signed }: { v: CustomerView; signed: SignedInfo }) {
         </View>
 
         {/* Footer */}
-        <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 5, flexDirection: "row", justifyContent: "space-between" }}>
+        <View style={{ marginTop: dealRows ? 4 : 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: dealRows ? 3 : 5, flexDirection: "row", justifyContent: "space-between" }}>
           <Text style={[s.muted, { fontSize: 7.5, flex: 1, paddingRight: 12 }]}>
             {flat
               ? "Flat-rate estimate for the move described above."

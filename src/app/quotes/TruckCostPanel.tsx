@@ -29,14 +29,13 @@ export function TruckCostPanel({
   t,
   setT,
   costs,
-  prices,
   autoMiles,
   autoFollow,
-  movers,
   hours,
   hourlyRate,
   standardRate,
   truckPerHour,
+  laborPerHour,
   atCost: usingAtCost,
   onAtCost,
 }: {
@@ -52,6 +51,8 @@ export function TruckCostPanel({
   /** The normal all-inclusive rate for this crew size (before any adjustment). */
   standardRate: number;
   truckPerHour: number;
+  /** The crew's labor per hour (movers x rate, or the customer's special rates). */
+  laborPerHour: number;
   /** Is the quote using the truck-at-cost rate? */
   atCost: boolean;
   /** Turn truck-at-cost on (true) or go back to the standard rate (false). */
@@ -62,7 +63,6 @@ export function TruckCostPanel({
   const customerPays = Math.round(truckPerHour * hours * 100) / 100;
   const diff = Math.round((customerPays - c.total) * 100) / 100;
   const profit = diff >= 0;
-  const laborPerHour = movers * prices.rate;
   // No profit on the truck: the rate covers labor plus our truck cost (rental + gas + the $75 pickup/return time),
   // spread over the hours, rounded to the nearest $5.
   // Same as the quote: labor + the truck's share per hour rounded to the nearest $5.
@@ -167,7 +167,7 @@ export function TruckCostPanel({
           <span className="min-w-0 text-ink">
             Customer pays us for the truck
             <span className="block text-xs text-muted tabular-nums">
-              ({money(hourlyRate)} − {movers} × {money(prices.rate)}) × {hours} hrs
+              ({money(hourlyRate)} − {money(laborPerHour)} labor) × {hours} hrs
             </span>
           </span>
           <span className="shrink-0 tabular-nums text-ink">{money(customerPays)}</span>
@@ -183,7 +183,7 @@ export function TruckCostPanel({
           <p className="text-sm text-ink">
             Rate with our truck at cost: <b className="tabular-nums">{money(atCost)}/hr</b>
             <span className="block text-xs text-muted tabular-nums">
-              {movers} × {money(prices.rate)} labor + our truck {money(c.total)} ÷ {hours} hrs (rounded to the nearest $5). Standard rate: {money(standardRate)}/hr.
+              {money(laborPerHour)} labor + our truck {money(c.total)} ÷ {hours} hrs (rounded to the nearest $5). Standard rate: {money(standardRate)}/hr.
             </span>
           </p>
           {usingAtCost ? (
