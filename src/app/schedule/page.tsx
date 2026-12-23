@@ -67,17 +67,6 @@ async function Schedule({ searchParams }: { searchParams: Promise<Search> }) {
   const view: View = onCall ? "today" : sp.view === "month" || sp.view === "today" || sp.view === "week" ? sp.view : isOwner ? "week" : "today";
   const date = isISODate(sp.date) ? sp.date : today;
 
-  // Everyone on the active crew (names for the cards).
-  const { data: crewRows } = await supabase
-    .from("crew_members")
-    .select("id, full_name, is_dev, role, employment")
-    .eq("active", true)
-    .order("full_name");
-  const crew = crewRows ?? [];
-  const workers = crew.filter((c) => !c.is_dev); // the developer is never on jobs
-  const names = new Map(crew.map((c) => [c.id as string, c.full_name as string]));
-  const who = isOwner && sp.who && names.has(sp.who) ? sp.who : "";
-
   // Which dates to load.
   let from: string, to: string;
   if (view === "month") {
@@ -88,16 +77,31 @@ async function Schedule({ searchParams }: { searchParams: Promise<Search> }) {
     to = addDays(from, 6);
   } else {
     from = date;
-    to = isOwner && !who ? date : addDays(date, 21);
+    to = isOwner && !sp.who ? date : addDays(date, 21);
   }
 
-  const { data: jobRows, error } = await supabase
-    .from("jobs")
-    .select(JOB_COLUMNS)
-    .gte("job_date", from)
-    .lte("job_date", to)
-    .order("job_date")
-    .order("start_time", { nullsFirst: false });
+  // Everything below is fetched at the same time (not one after another): the crew, the jobs,
+  // the saved weather and the live weather (the weather service is the slow part).
+  const weatherNow = Promise.all([stocktonForecast(), stocktonTemps()]);
+  const outlookNow = view === "today" ? Promise.resolve(null) : stocktonOutlook();
+  const [{ data: crewRows }, { data: jobRows, error }, saved] = await Promise.all([
+    supabase.from("crew_members").select("id, full_name, is_dev, role, employment").eq("active", true).order("full_name"),
+    supabase
+      .from("jobs")
+      .select(JOB_COLUMNS)
+      .gte("job_date", from)
+      .lte("job_date", to)
+      .order("job_date")
+      .order("start_time", { nullsFirst: false }),
+    loadSavedDays(supabase, from < today ? from : today, to),
+  ]);
+
+  // Everyone on the active crew (names for the cards).
+  const crew = crewRows ?? [];
+  const workers = crew.filter((c) => !c.is_dev); // the developer is never on jobs
+  const names = new Map(crew.map((c) => [c.id as string, c.full_name as string]));
+  const who = isOwner && sp.who && names.has(sp.who) ? sp.who : "";
+
   // Crew only ever see their own jobs (the database does this for real crew logins; this covers "View as").
   const allJobs = isOwner ? ((jobRows ?? []) as Job[]) : visibleToCrew((jobRows ?? []) as Job[], me, today);
   const jobs = who ? allJobs.filter((j) => jobCrew(j).includes(who)) : allJobs;
@@ -115,9 +119,14 @@ async function Schedule({ searchParams }: { searchParams: Promise<Search> }) {
 
   // Weather: Stockton for every day, plus each job's own cities (next 7 days).
   // Past days and jobs use the weather saved before the day passed (the forecast only covers upcoming days).
-  const [liveStockton, liveTemps, saved] = await Promise.all([stocktonForecast(), stocktonTemps(), loadSavedDays(supabase, from < today ? from : today, to)]);
+  const [liveStockton, liveTemps] = await weatherNow;
   const stockton = mergeDays(liveStockton, saved);
-  const liveJobWx = await jobsForecast(jobs.filter((j) => j.status !== "canceled"), liveStockton);
+  // Each job's own forecast (next 7 days) and outlook (days 8-14), both at once.
+  const [liveJobWx, later, jobLater] = await Promise.all([
+    jobsForecast(jobs.filter((j) => j.status !== "canceled"), liveStockton),
+    outlookNow,
+    jobsOutlook(jobs.filter((j) => j.status !== "canceled" && j.job_date >= today), new Set(Object.keys(stockton))),
+  ]);
   const jobWx = new Map<string, JobWx>();
   for (const j of jobs) {
     const w = jobWxOrSaved(liveJobWx.get(j.id), j.wx_saved);
@@ -128,8 +137,6 @@ async function Schedule({ searchParams }: { searchParams: Promise<Search> }) {
   // Zach's screens keep today's and tomorrow's weather for later (after the page is sent).
   if (isOwner && !previewing) after(() => saveWeather(supabase, today, { stockton: liveStockton, temps: liveTemps }, saved, allJobs, liveJobWx));
   // Days 8-14: NOAA's rough outlook (a faded 🌦️ when it leans wetter than usual).
-  const later = view === "today" ? null : await stocktonOutlook();
-  const jobLater = await jobsOutlook(jobs.filter((j) => j.status !== "canceled" && j.job_date >= today), new Set(Object.keys(stockton)));
   const wetLater = (d: string) =>
     !stockton[d] && d >= today && !!later && d >= later.start && d <= later.end &&
     (outlookWet(later) || jobs.some((j) => j.job_date === d && outlookWet(jobLater.get(j.id))));

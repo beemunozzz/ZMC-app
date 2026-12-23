@@ -13,7 +13,7 @@ async function getJSON(url: string) {
 
 /** Daily forecast for a spot, about 7 days ahead. Saved for an hour. Throws if NWS can't be reached. */
 export async function forecastAt(lat: number, lon: number): Promise<Record<string, DayWx>> {
-  "use cache";
+  "use cache: remote"; // shared by every server and kept when the server sleeps (plain "use cache" is lost)
   cacheLife("hours");
   const point = await getJSON(`https://api.weather.gov/points/${lat.toFixed(3)},${lon.toFixed(3)}`);
   const url: string | undefined = point?.properties?.forecast;
@@ -24,7 +24,7 @@ export async function forecastAt(lat: number, lon: number): Promise<Record<strin
 
 /** Address -> map spot, using the free US Census geocoder. Saved for good. */
 export async function geocode(address: string): Promise<{ lat: number; lon: number } | null> {
-  "use cache";
+  "use cache: remote"; // shared by every server and kept when the server sleeps (plain "use cache" is lost)
   cacheLife("max");
   const url =
     "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=" +
@@ -67,7 +67,7 @@ export async function jobForecast(
 ): Promise<JobWx | null> {
   const home = stockton[job.job_date];
   const [pick, drop] = await Promise.all(
-    [job.pickup_address, job.dropoff_address].map((a) => (a.trim().length > 5 ? withTimeout(geocode(a), 3000) : Promise.resolve(null))),
+    [job.pickup_address, job.dropoff_address].map((a) => (a.trim().length > 5 ? withTimeout(geocode(a), 2000) : Promise.resolve(null))),
   );
   const spots: { label: WxStop["label"]; place: string; at: { lat: number; lon: number } }[] = [];
   if (pick) spots.push({ label: "Pickup", place: cityName(job.pickup_address), at: pick });
@@ -131,7 +131,7 @@ async function leanAt(layer: 0 | 1, lat: number, lon: number) {
 
 /** The 8-14 day outlook at a spot. Saved for a few hours (NOAA updates it once a day). */
 export async function outlookAt(lat: number, lon: number): Promise<Outlook | null> {
-  "use cache";
+  "use cache: remote"; // shared by every server and kept when the server sleeps (plain "use cache" is lost)
   cacheLife("hours");
   const [temp, rain] = await Promise.all([leanAt(0, lat, lon), leanAt(1, lat, lon)]);
   const start = rain.start ?? temp.start;
@@ -152,7 +152,7 @@ export async function jobOutlook(job: { job_date: string; pickup_address: string
     [job.pickup_address, job.dropoff_address]
       .filter((a) => a.trim().length > 5)
       .map(async (a) => {
-        const at = await withTimeout(geocode(a), 3000);
+        const at = await withTimeout(geocode(a), 2000);
         const o = at ? await withTimeout(outlookAt(at.lat, at.lon), 4000) : null;
         return o ? { o, place: cityName(a) } : null;
       }),
@@ -181,7 +181,7 @@ const WORK_TO = 20;
 
 /** Low and high between 7 AM and 8 PM for each date, about 6 days ahead. Saved for an hour. */
 export async function workTempsAt(lat: number, lon: number): Promise<Record<string, DayTemps>> {
-  "use cache";
+  "use cache: remote"; // shared by every server and kept when the server sleeps (plain "use cache" is lost)
   cacheLife("hours");
   const point = await getJSON(`https://api.weather.gov/points/${lat.toFixed(3)},${lon.toFixed(3)}`);
   const url: string | undefined = point?.properties?.forecastHourly;
@@ -201,7 +201,7 @@ export async function workTempsAt(lat: number, lon: number): Promise<Record<stri
 
 /** A job's working-hours low and high, at the pickup (Stockton if the address can't be found). */
 export async function jobTemps(job: { job_date: string; pickup_address: string }): Promise<DayTemps | null> {
-  const at = job.pickup_address.trim().length > 5 ? await withTimeout(geocode(job.pickup_address), 3000) : null;
+  const at = job.pickup_address.trim().length > 5 ? await withTimeout(geocode(job.pickup_address), 2000) : null;
   const spot = at ?? STOCKTON;
   const temps = await withTimeout(workTempsAt(spot.lat, spot.lon), 4000);
   return temps?.[job.job_date] ?? null;
